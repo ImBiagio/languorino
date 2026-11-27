@@ -106,3 +106,20 @@ def resume_stalled_plans() -> int:
         plan_week.delay(str(plan.id))
         count += 1
     return count
+
+
+@shared_task
+def repeat_plans() -> int:
+    """Piani ricorrenti (ADR 0029): genera quelli che stanno per cominciare e
+    attiva quelli che cominciano oggi."""
+    from .repeat import REPEATABLE, activate_due, repeat_plan
+
+    created = 0
+    for plan in MealPlan.objects.filter(repeat_weeks__isnull=False, status__in=REPEATABLE):
+        try:
+            if repeat_plan(plan):
+                created += 1
+        except Exception:
+            logger.exception("Piano %s non ripetuto", plan.pk)
+    activate_due()
+    return created

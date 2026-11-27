@@ -6,7 +6,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .allergens import detect_allergen
-from .models import MEAL_SLOT_ORDER, FoodPreference, Profile
+from .models import ASK_DEFAULTS, MEAL_SLOT_ORDER, FoodPreference, Profile, ask_settings_of
 
 MAX_CONDITIONS = 20
 
@@ -49,6 +49,21 @@ class FoodPreferenceSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class AskSettingsSerializer(serializers.Serializer):
+    """Come risponde "Chiedi a Languorino" (ADR 0027). Ogni campo ha il suo
+    default: un PATCH con un campo solo non azzera gli altri."""
+
+    # plan: solo il piano, come prima; flexible: anche cibi e pasti fuori dal
+    # piano, con le sostituzioni stimate.
+    mode = serializers.ChoiceField(choices=["plan", "flexible"], default=ASK_DEFAULTS["mode"])
+    # Dice chiaro quando quello che racconti esce dal piano (uno sgarro).
+    warn_off_plan = serializers.BooleanField(default=ASK_DEFAULTS["warn_off_plan"])
+    tone = serializers.ChoiceField(choices=["friendly", "direct"], default=ASK_DEFAULTS["tone"])
+    length = serializers.ChoiceField(choices=["short", "detailed"], default=ASK_DEFAULTS["length"])
+    # Le risposte lette ad alta voce dal browser.
+    read_aloud = serializers.BooleanField(default=ASK_DEFAULTS["read_aloud"])
+
+
 class ProfileSerializer(serializers.ModelSerializer):
     age = serializers.IntegerField(read_only=True)
     onboarding_completed = serializers.SerializerMethodField()
@@ -77,6 +92,8 @@ class ProfileSerializer(serializers.ModelSerializer):
             "followed_by_nutritionist",
             "meal_slots",
             "household_size",
+            "ask_settings",
+            "scontrino_auto_days",
             "onboarding_completed",
             "preferences",
         ]
@@ -107,6 +124,20 @@ class ProfileSerializer(serializers.ModelSerializer):
         if len(value) > MAX_CONDITIONS:
             raise serializers.ValidationError(_("Al massimo %(n)d voci.") % {"n": MAX_CONDITIONS})
         return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Sempre completo, coi default per quello che non si e' mai scelto.
+        data["ask_settings"] = ask_settings_of(instance)
+        return data
+
+    def validate_ask_settings(self, value):
+        # Si uniscono a quelle salvate: basta mandare quella che cambia.
+        current = ask_settings_of(self.instance) if self.instance else dict(ASK_DEFAULTS)
+        merged = {**current, **(value if isinstance(value, dict) else {})}
+        settings = AskSettingsSerializer(data=merged)
+        settings.is_valid(raise_exception=True)
+        return dict(settings.validated_data)
 
     def validate_meal_slots(self, value: list[str]) -> list[str]:
         if not value:

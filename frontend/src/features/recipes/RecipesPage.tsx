@@ -2,11 +2,14 @@ import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { useJobs, useRecipes, useTags } from '../../api/hooks'
+import { useJobs, useRecipes, useStartImport, useTags } from '../../api/hooks'
+import { AiKeyIcon, useAiGate } from '../../components/Ai'
+import { AiCost } from '../../components/AiCost'
 import { Page, PageHeader } from '../../components/Layout'
 import { CookbookIllustration, RecipeCover } from '../../components/illustrations'
 import { Chip, EmptyState, ErrorBanner, Fab, Icon, Modal, Skeleton } from '../../components/ui'
 import { gettext, interpolate, ngettext } from '../../lib/i18n'
+import { formatSeconds, useRecorder } from '../../lib/recorder'
 import type { Job, RecipeFilters, RecipeSummary } from '../../lib/types'
 import { preferenceLabel } from '../profile/options'
 import { RecipeTabs } from './BooksPages'
@@ -251,7 +254,7 @@ function JobBanner({ job }: { job: Job }) {
   )
 }
 
-/** Il FAB "Nuova ricetta" offre le due strade: a mano o da foto/PDF. */
+/** Il FAB "Nuova ricetta" offre le strade: da foto/PDF, a voce o a mano. */
 function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   const go = (to: string) => {
@@ -261,6 +264,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} title={gettext('Aggiungi una ricetta')}>
       <div className="grid gap-2">
+        <VoiceRecipe onStarted={(job) => go(`/ricette/importa/${job}`)} />
         <button
           type="button"
           className="state flex items-center gap-4 rounded-row bg-surface-container-low p-4 text-left"
@@ -293,5 +297,67 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         </button>
       </div>
     </Modal>
+  )
+}
+
+/**
+ * Una ricetta raccontata a voce (ADR 0013): si registra qui, la registrazione
+ * parte come lettura (la stessa delle foto, funzione grande) e si rivede la
+ * bozza prima di salvarla.
+ */
+function VoiceRecipe({ onStarted }: { onStarted: (job: string) => void }) {
+  const start = useStartImport()
+  const gate = useAiGate('import_recipes')
+  const recorder = useRecorder(async (file) => {
+    try {
+      const job = await start.mutateAsync([file])
+      onStarted(job.id)
+    } catch {
+      // Errore sotto.
+    }
+  })
+  if (!recorder.supported) return null
+  return (
+    <div className="grid gap-2">
+      <button
+        type="button"
+        className={clsx(
+          'state flex items-center gap-4 rounded-row p-4 text-left disabled:cursor-not-allowed disabled:opacity-40',
+          recorder.recording
+            ? 'bg-error-container text-on-error-container'
+            : 'bg-surface-container-low',
+        )}
+        onClick={() => (recorder.recording ? recorder.stop() : recorder.start())}
+        disabled={start.isPending || (!recorder.recording && !gate.allowed)}
+      >
+        <span
+          className={clsx(
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]',
+            recorder.recording
+              ? 'bg-error text-white'
+              : 'bg-tertiary-container text-on-tertiary-container',
+          )}
+        >
+          <Icon name={recorder.recording ? 'stop' : 'mic'} size={24} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5 text-body-large font-medium">
+            {recorder.recording
+              ? interpolate(gettext('Ti ascolto… %s'), [formatSeconds(recorder.seconds)])
+              : start.isPending
+                ? gettext('Carico…')
+                : gettext('Raccontala a voce')}
+            {gate.large && !recorder.recording && <AiKeyIcon />}
+          </span>
+          <span className="block text-body-small opacity-80">
+            {recorder.recording
+              ? gettext('Tocca di nuovo quando hai finito')
+              : gettext('Ingredienti e passi come li diresti a qualcuno: li scrivo io')}
+          </span>
+        </span>
+      </button>
+      {!recorder.recording && <AiCost feature="import_recipes" />}
+      {(recorder.error || start.error) && <ErrorBanner error={recorder.error || start.error} />}
+    </div>
   )
 }

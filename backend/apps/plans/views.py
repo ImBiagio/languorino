@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import Http404
@@ -13,8 +15,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.ai.client import is_enabled
-from apps.jobs.files import FileRejected, prepare
+from apps.ai.client import AIError, is_enabled
+from apps.jobs.files import PDF, FileRejected, prepare, prepare_audio
 from apps.jobs.models import Job
 from apps.jobs.serializers import JobSerializer
 from apps.jobs.views import enqueue_job, save_job_files
@@ -27,6 +29,7 @@ from .foods import updated_diet_foods
 from .generation import Component, Guard, clean_components, nutritionist_of
 from .models import MealPlan, NutritionistPlan, PlannedMeal, PlanShare, current_plan
 from .nutritionist import equivalents_for
+from .repeat import MAX_REPEAT_WEEKS, activate
 from .serializers import (
     MealPlanDetailSerializer,
     MealPlanSerializer,
@@ -37,6 +40,18 @@ from .serializers import (
 from .sharing import share_plan, visible_settings
 from .suggestions import same_dish, suggested_recipe_ids
 from .tasks import enqueue_plan
+
+
+def check_repeat(weeks: int, days: int) -> None:
+    """Due piani della stessa fila non si accavallano: ogni tante settimane
+    quante almeno ne dura il piano."""
+    if weeks * 7 < days:
+        raise serializers.ValidationError(
+            {
+                "repeat_weeks": _("Il piano dura più di così: ripetilo ogni %(n)d settimane o più.")
+                % {"n": (days + 6) // 7}
+            }
+        )
 
 
 def plans_of(user):
@@ -102,6 +117,7 @@ class PlanListView(APIView):
                 days=options.validated_data["days"],
                 settings=options.to_settings(),
                 language=(get_language() or "it")[:2],
+                repeat_weeks=options.validated_data.get("repeat_weeks"),
             )
             enqueue_plan(plan)
         return _detail(request, plan, status.HTTP_202_ACCEPTED)
@@ -126,6 +142,28 @@ class PlanDetailView(APIView):
     @extend_schema(responses={200: MealPlanDetailSerializer})
     def get(self, request, pk):
         return _detail(request, get_object_or_404(plans_of(request.user), pk=pk))
+
+    class Update(serializers.Serializer):
+        repeat_weeks = serializers.IntegerField(
+            min_value=1, max_value=MAX_REPEAT_WEEKS, allow_null=True
+        )
+
+    @extend_schema(request=Update, responses={200: MealPlanDetailSerializer})
+    def patch(self, request, pk):
+        """Accende, cambia o spegne la ripetizione (ADR 0029)."""
+        plan = get_object_or_404(plans_of(request.user), pk=pk)
+        data = self.Update(data=request.data)
+        data.is_valid(raise_exception=True)
+        weeks = data.validated_data["repeat_weeks"]
+        if weeks is not None:
+            check_repeat(weeks, plan.days)
+            if plan.repeats.exists():
+                raise serializers.ValidationError(
+                    {"repeat_weeks": _("Questo piano si è già ripetuto: cambia il più recente.")}
+                )
+        plan.repeat_weeks = weeks
+        plan.save(update_fields=["repeat_weeks", "updated_at"])
+        return _detail(request, plan)
 
     @extend_schema(responses={204: None})
     def delete(self, request, pk):
@@ -165,12 +203,7 @@ class PlanActivateView(APIView):
         plan = get_object_or_404(plans_of(request.user), pk=pk)
         if plan.status not in (MealPlan.Status.DRAFT, MealPlan.Status.ARCHIVED):
             raise serializers.ValidationError({"detail": _("Il piano non è pronto.")})
-        with transaction.atomic():
-            plans_of(request.user).filter(status=MealPlan.Status.ACTIVE).exclude(pk=plan.pk).update(
-                status=MealPlan.Status.ARCHIVED
-            )
-            plan.status = MealPlan.Status.ACTIVE
-            plan.save(update_fields=["status", "updated_at"])
+        activate(plan)
         return _detail(request, plan)
 
 
@@ -627,25 +660,61 @@ class AskMessageSerializer(serializers.Serializer):
 
 
 class AskView(APIView):
-    """Una domanda alla chat (ADR 0016): la conversazione finora, che vive nel
-    browser. Risponde con un job; la risposta e' in ``result.reply``."""
+    """Una domanda alla chat (ADR 0016, 0027): la conversazione finora, che
+    vive nel browser, e se c'e' una registrazione (``audio``) o una foto
+    (``photo``) per l'ultima domanda. Risponde con un job; la risposta e' in
+    ``result.reply``, la trascrizione della voce in ``result.heard``."""
 
     permission_classes = [IsAuthenticated]
-    parser_classes = [JSONParser]
+    parser_classes = [JSONParser, MultiPartParser]
     throttle_scope = "ai"
 
-    @extend_schema(request=AskMessageSerializer(many=True), responses={202: JobSerializer})
+    @extend_schema(
+        request={
+            "multipart/form-data": {
+                "type": "object",
+                "properties": {
+                    "messages": {"type": "string", "description": "JSON [{role, text}]"},
+                    "audio": {"type": "string", "format": "binary"},
+                    "photo": {"type": "string", "format": "binary"},
+                },
+            }
+        },
+        responses={202: JobSerializer},
+    )
     def post(self, request):
         if not is_enabled():
             return Response(
                 {"detail": _("La lettura con l'intelligenza artificiale non è configurata.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        messages = AskMessageSerializer(data=request.data.get("messages", []), many=True)
+        raw = request.data.get("messages", [])
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except ValueError as exc:
+                raise serializers.ValidationError(
+                    {"messages": _("Conversazione non valida.")}
+                ) from exc
+        messages = AskMessageSerializer(data=raw, many=True)
         messages.is_valid(raise_exception=True)
         history = list(messages.validated_data)[-ASK_MAX_MESSAGES:]
-        if not (history and history[-1]["role"] == "user" and history[-1]["text"].strip()):
+        audio, photo = request.FILES.get("audio"), request.FILES.get("photo")
+        if not (history and history[-1]["role"] == "user") or not (
+            history[-1]["text"].strip() or audio or photo
+        ):
             raise serializers.ValidationError({"messages": _("Scrivi una domanda.")})
+        prepared = []
+        try:
+            if audio is not None:
+                prepared.append(prepare_audio(audio))
+            if photo is not None:
+                image = prepare([photo])[0]
+                if image[1] == PDF:
+                    raise FileRejected(_("Manda una foto, non un PDF."))
+                prepared.append(image)
+        except FileRejected as exc:
+            raise serializers.ValidationError({"files": str(exc)}) from exc
         with transaction.atomic():
             job = Job.objects.create(
                 owner=request.user,
@@ -655,9 +724,36 @@ class AskView(APIView):
                     "language": (get_language() or "it")[:2],
                 },
             )
+            save_job_files(job, prepared)
             enqueue_job(job)
         job.refresh_from_db()
         return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+
+class AskLiveView(APIView):
+    """Apre la conversazione dal vivo, voce e fotocamera (ADR 0027): un token
+    monouso con istruzioni e dati gia' decisi qui."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "ai"
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request):
+        from .ask_live import live_token
+
+        if not is_enabled():
+            return Response(
+                {"detail": _("La lettura con l'intelligenza artificiale non è configurata.")},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            session = live_token(request.user, (get_language() or "it")[:2])
+        except AIError as exc:
+            return Response(
+                {"detail": str(exc), "code": exc.code, "account_url": exc.account_url},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        return Response(session)
 
 
 # --- piano condiviso in sola lettura (ADR 0019) -----------------------------------------------

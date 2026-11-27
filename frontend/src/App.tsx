@@ -21,8 +21,6 @@ import { RecipeDetailPage } from './features/recipes/RecipeDetailPage'
 import { RecipeFormPage } from './features/recipes/RecipeFormPage'
 import { RecipesPage } from './features/recipes/RecipesPage'
 import { SharedRecipePage } from './features/recipes/Sharing'
-import { RecurringPage } from './features/shopping/RecurringPage'
-import { ShoppingHomePage, ShoppingPage } from './features/shopping/ShoppingPages'
 import { useProfile } from './api/hooks'
 import { useAuth } from './lib/auth'
 
@@ -104,9 +102,8 @@ export default function App() {
           element={<SharedPlanRecipePage />}
         />
         <Route path="piano/:planId" element={<PlanPage />} />
-        <Route path="spesa" element={<ShoppingHomePage />} />
-        <Route path="spesa/ricorrenti" element={<RecurringPage />} />
-        <Route path="spesa/:listId" element={<ShoppingPage />} />
+        {/* La spesa si fa su Scontrino (ADR 0028): i vecchi link vanno al piano. */}
+        <Route path="spesa/*" element={<Navigate to="/piano" replace />} />
         <Route path="ricette" element={<RecipesPage />} />
         <Route path="ricette/nuova" element={<RecipeFormPage />} />
         <Route path="ricette/ricettari" element={<BooksPage />} />

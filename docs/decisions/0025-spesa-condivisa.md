@@ -1,5 +1,7 @@
 # 0025 — Spesa condivisa con chi vede il piano
 
+> **Superata** dall'[ADR 0028](0028-spesa-solo-su-scontrino.md): la spesa si fa solo su Scontrino.
+
 Chi riceve un piano condiviso (ADR 0019, `plans.PlanShare` owner → viewer)
 usa anche le liste della spesa di chi glielo fa vedere. Le vede in Spesa, le
 spunta, aggiunge e modifica voci, le ricalcola e le chiude, come chi le ha

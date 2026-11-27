@@ -11,18 +11,11 @@ import { useInterviewTurn, useJob, useProfile } from '../../api/hooks'
 import type { InterviewMessage } from '../../api/hooks'
 import { FoodPattern } from '../../components/illustrations'
 import { ErrorBanner, Icon, IconButton, Skeleton, Switch } from '../../components/ui'
-import { gettext, getLanguage, interpolate } from '../../lib/i18n'
+import { gettext, interpolate } from '../../lib/i18n'
 import { formatSeconds, useRecorder } from '../../lib/recorder'
+import { speak } from '../../lib/speech'
 import { LiveInterview, canTalkLive } from './LiveInterview'
 import { ProposalsPanel, useProposals } from './proposals'
-
-function speak(text: string) {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = getLanguage() === 'en' ? 'en-GB' : 'it-IT'
-  window.speechSynthesis.speak(utterance)
-}
 
 export function InterviewPage() {
   const { data: profile } = useProfile()

@@ -47,6 +47,10 @@ class PlanSettingsSerializer(serializers.Serializer):
     # preparazione per ingredienti (ADR 0023) non si usa piu': le ricette sono
     # suggerimenti; resta per chi chiama l'API come prima.
     new_share = serializers.ChoiceField(choices=(0, 25, 50, 75, 100), default=25)
+    # Piano ricorrente (ADR 0029): ogni quante settimane ne nasce uno uguale.
+    repeat_weeks = serializers.IntegerField(
+        min_value=1, max_value=8, required=False, allow_null=True, default=None
+    )
 
     def validate_nutritionist_plan(self, value):
         user = self.context["request"].user
@@ -77,6 +81,16 @@ class PlanSettingsSerializer(serializers.Serializer):
         return [str(book) for book in value]
 
     def validate(self, attrs):
+        weeks = attrs.get("repeat_weeks")
+        if weeks and weeks * 7 < attrs["days"]:
+            raise serializers.ValidationError(
+                {
+                    "repeat_weeks": _(
+                        "Il piano dura più di così: ripetilo ogni %(n)d settimane o più."
+                    )
+                    % {"n": (attrs["days"] + 6) // 7}
+                }
+            )
         if not attrs["use_cookbook"] and not attrs["books"]:
             raise serializers.ValidationError(
                 {"books": _("Scegli almeno una fonte: il tuo ricettario o un ricettario PDF.")}
@@ -217,6 +231,7 @@ class MealPlanSerializer(serializers.ModelSerializer):
     end_date = serializers.SerializerMethodField()
     nutritionist = serializers.SerializerMethodField()
     scontrino = serializers.SerializerMethodField()
+    repeat = serializers.SerializerMethodField()
 
     class Meta:
         model = MealPlan
@@ -234,17 +249,41 @@ class MealPlanSerializer(serializers.ModelSerializer):
             "created_at",
             "finished_at",
             "scontrino",
+            "repeat",
         ]
         read_only_fields = fields
+
+    def get_repeat(self, plan: MealPlan) -> dict:
+        """Ripetizione (ADR 0029): ogni quante settimane, quando nasce il
+        prossimo e, se c'e' gia', qual e'; da quale piano e' nato questo."""
+        from .repeat import next_start
+
+        following = plan.repeats.order_by("start_date").first()
+        return {
+            "weeks": plan.repeat_weeks,
+            "next_start": next_start(plan),
+            "next_plan": (
+                {"id": str(following.id), "start_date": following.start_date} if following else None
+            ),
+            "from_plan": str(plan.repeat_from_id) if plan.repeat_from_id else None,
+        }
 
     def get_scontrino(self, plan: MealPlan) -> dict:
         """Se si puo' mandare a Scontrino e dove e' finito l'ultimo invio (ADR 0026)."""
         from django.conf import settings
 
+        from apps.profiles.models import Profile
         from apps.shopping.scontrino import is_enabled
 
+        auto = (
+            Profile.objects.filter(user_id=plan.owner_id)
+            .values_list("scontrino_auto_days", flat=True)
+            .first()
+        )
         return {
             "enabled": is_enabled(),
+            # Ogni utente sceglie se e quanti giorni prima (ADR 0028).
+            "auto_days": auto,
             "app_url": settings.SCONTRINO_URL,
             "sent_at": plan.scontrino_sent_at,
             "list_title": plan.scontrino_list_title,

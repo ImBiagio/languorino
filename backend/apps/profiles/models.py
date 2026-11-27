@@ -61,6 +61,23 @@ def default_meal_slots() -> list[str]:
     return [MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER]
 
 
+# Come risponde "Chiedi a Languorino" se non si e' mai scelto (ADR 0027): solo
+# il piano, come prima, ma dicendo quando si sgarra.
+ASK_DEFAULTS = {
+    "mode": "plan",
+    "warn_off_plan": True,
+    "tone": "friendly",
+    "length": "short",
+    "read_aloud": False,
+}
+
+
+def ask_settings_of(profile: Profile | None) -> dict:
+    """Le impostazioni della chat coi default per quelle mai scelte."""
+    saved = (profile.ask_settings if profile is not None else None) or {}
+    return {key: saved.get(key, default) for key, default in ASK_DEFAULTS.items()}
+
+
 class Profile(BaseModel):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="food_profile"
@@ -103,6 +120,15 @@ class Profile(BaseModel):
     )
     # Vuoto: l'app apre il wizard al posto della home.
     onboarding_completed_at = models.DateTimeField(null=True, blank=True)
+    # Come risponde "Chiedi a Languorino" (ADR 0027): ``ask.AskSettings``,
+    # vuoto = i default. Nullable: i container vecchi durante un deploy
+    # creano profili senza conoscere la colonna.
+    ask_settings = models.JSONField(null=True, blank=True)
+    # Manda il cibo del piano a Scontrino da solo, tanti giorni prima che il
+    # piano cominci (ADR 0028). Vuoto: solo a mano.
+    scontrino_auto_days = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(14)]
+    )
 
     def __str__(self) -> str:
         return f"Profilo di {self.user}"

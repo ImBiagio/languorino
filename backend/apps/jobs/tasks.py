@@ -142,9 +142,24 @@ def _meal_ideas(job: Job) -> None:
 
 
 def _ask(job: Job) -> None:
+    from apps.jobs.files import AUDIO_TYPES
     from apps.plans.ask import ask
 
-    result = ask(job.owner, job.input.get("messages", []), language=job.input.get("language", "it"))
+    audio, photos = [], []
+    for item in job.files.all():
+        with item.file.open("rb") as handle:
+            data = (handle.read(), item.content_type)
+        (audio if item.content_type in AUDIO_TYPES else photos).append(data)
+        # Voce e foto servono solo per questa risposta: non restano sul disco.
+        item.file.delete(save=False)
+        item.delete(hard=True)
+    result = ask(
+        job.owner,
+        job.input.get("messages", []),
+        language=job.input.get("language", "it"),
+        audio=audio,
+        photos=photos,
+    )
     job.model = result.pop("model", "")
     job.result = result
 

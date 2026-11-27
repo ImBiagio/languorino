@@ -4,10 +4,12 @@ Cosa mangio questa settimana? Languorino parte dal profilo (gusti, allergie,
 obiettivi, stile di vita, anche raccontati a voce in un'intervista), parte dal
 piano alimentare (del nutrizionista o scritto dalle linee guida) e prepara le
 settimane per ingredienti con il meal prep, con le ricette suggerite; tiene
-il ricettario di casa (anche dalle foto delle ricette scritte a mano),
-calcola la spesa e, dalla foto del frigo, dice cosa cucinare oggi. Alla chat
-"Chiedi a Languorino" si chiede quanto mangiare a pranzo e cena o cosa dice il
-piano del nutrizionista. Cosa fa in [docs/specifica.md](docs/specifica.md), come è
+il ricettario di casa (anche dalle foto delle ricette scritte a mano o
+raccontate a voce), manda la spesa del piano a Scontrino e, dalla foto del
+frigo, dice cosa cucinare oggi. Alla chat "Chiedi a Languorino" si chiede
+quanto mangiare a pranzo e cena, cosa dice il piano del nutrizionista o se
+una pizza è uno sgarro: scrivendo, a voce, con una foto o dal vivo con la
+fotocamera. Cosa fa in [docs/specifica.md](docs/specifica.md), come è
 progettata in [docs/progettazione.md](docs/progettazione.md).
 
 ## Come si usa
@@ -37,18 +39,27 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
 
    ![Cosa cucini: un piatto per la cena e il pranzo dopo](docs/media/preparazione-cosa-cucini.jpg)
 
-5. **Spesa**: dagli alimenti del piano e, per le ricette approvate, i loro
-   ingredienti in più. In **Ricorrenti** (`/spesa/ricorrenti`) scegli le cose
-   che compri sempre, anche se non sono nei pasti preparati: la colazione tolta
-   dal piano, le merende, il caffè. Te le propongo dal piano alimentare, con le
-   grammature e le volte a settimana, e le aggiungo a ogni lista
-   ([ADR 0024](docs/decisions/0024-ricorrenti-della-spesa.md)). Chi vede il
-   tuo piano vede anche le tue liste e la spesa la fate insieme: spunta,
-   aggiunge, ricalcola ([ADR 0025](docs/decisions/0025-spesa-condivisa.md)).
-   Con **Manda a Scontrino** (nello stesso dialog) tutto il cibo del piano va
-   nella lista della casa su [Scontrino](https://scontr.inoo.it), insieme alle
-   cose per la casa, e si aggiorna da solo quando cambi i pasti
-   ([ADR 0026](docs/decisions/0026-cibo-del-piano-a-scontrino.md)).
+5. **Spesa su Scontrino** (l’icona dello scontrino in cima al piano): con **Manda** tutto
+   il cibo del piano (gli alimenti e, per le ricette approvate, i loro
+   ingredienti in più) va nella lista della casa su
+   [Scontrino](https://scontr.inoo.it), insieme alle cose per la casa, e si
+   aggiorna da solo quando cambi i pasti. Con **Mandalo da solo** scegli
+   quanti giorni prima che cominci ogni piano ci va senza toccare niente.
+   Languorino non ha più liste sue
+   ([ADR 0026](docs/decisions/0026-cibo-del-piano-a-scontrino.md),
+   [0028](docs/decisions/0028-spesa-solo-su-scontrino.md)).
+6. **Ripeti il piano** (in "Nuova preparazione" o dal piano): ogni 1–8
+   settimane, qualche giorno prima, te ne preparo uno nuovo con le stesse
+   scelte, che diventa quello in uso quando comincia
+   ([ADR 0029](docs/decisions/0029-piani-ricorrenti.md)).
+7. **Chiedi a Languorino** (`/chiedi`): scrivi, tocca il microfono e parla, o
+   manda una foto (un piatto, un'etichetta, il menu). Con il tasto video parli
+   dal vivo e accendi la fotocamera per fargli vedere cosa hai davanti. In
+   **Come risponde** scegli se solo con il piano o flessibile (anche fuori dal
+   piano, con sostituzioni stimate), se dirti quando sgarri, il tono e la
+   lunghezza ([ADR 0027](docs/decisions/0027-chiedi-flessibile-voce-foto-dal-vivo.md)).
+8. **Nuova ricetta** (FAB in Ricette): da foto o PDF, **raccontata a voce** o
+   scritta a mano; la bozza si rivede prima di salvarla.
 
 Stack: Django + DRF + Postgres + Celery/Redis + React (Vite, TypeScript) +
 Tailwind con token Material 3, tutto in Docker Compose
@@ -140,9 +151,10 @@ backend/
     ├── ai/              adattatore verso il gateway AI di cornhub (eccezioni di sempre)
     ├── jobs/            lavori lunghi su Celery (coda "ai"): file, stato, bozza, conferma
     ├── plans/           preparazione: calendario del prep (schedule.py), settimane per ingredienti (generation.py), ricette suggerite (suggestions.py),
-    │                    piano alimentare letto da PDF/foto (nutritionist.py) o dalle linee guida (guidelines.py), chat su profilo e piano (ask.py), piano condiviso in sola lettura (sharing.py)
+    │                    piano alimentare letto da PDF/foto (nutritionist.py) o dalle linee guida (guidelines.py), chat su profilo e piano (ask.py) e dal vivo (ask_live.py),
+    │                    piani ricorrenti (repeat.py), piano condiviso in sola lettura (sharing.py)
     ├── community/       ricette pubbliche: profili /u/<handle> (profiles.py), voti, commenti con foto (ADR 0017)
-    ├── shopping/        lista della spesa: somme e conversioni dal piano (aggregate.py), ricalcolo, ricorrenti suggeriti dal piano alimentare (recurring.py)
+    ├── shopping/        il cibo del piano: somme e conversioni (aggregate.py), invio a Scontrino a mano o da solo (scontrino.py, tasks.py)
     └── kitchen/         cosa cucino oggi: foto del frigo, ricette che si possono fare, idee nuove (cook_today.py), pulizia delle idee mai salvate
 frontend/src/
 ├── api/hooks.ts         hook TanStack Query, una sezione per area

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 15:35+0100\n"
+"POT-Creation-Date: 2026-11-27 15:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,9 +48,6 @@ msgstr "Today"
 
 msgid "Piano"
 msgstr "Plan"
-
-msgid "Spesa"
-msgstr "Shopping"
 
 msgid "Ricette"
 msgstr "Recipes"
@@ -127,17 +124,91 @@ msgstr "Language"
 msgid "Vale per l'app e per le mail che ti mandiamo."
 msgstr "Applies to the app and to the emails we send you."
 
+#
+msgid "Non riesco a usare la fotocamera: controlla i permessi del browser."
+msgstr "I can't use the camera: check the browser permissions."
+
+msgid "La conversazione si è interrotta. Riprova."
+msgstr "The conversation dropped. Try again."
+
+#
+msgid "Ciao!"
+msgstr "Hi!"
+
+msgid "Non riesco a usare il microfono: controlla i permessi del browser."
+msgstr "I can't use the microphone: check the browser permissions."
+
+msgid "La conversazione non è partita. Riprova."
+msgstr "The conversation didn't start. Try again."
+
+#
+msgid "Parla con Languorino"
+msgstr "Talk to Languorino"
+
+#
+msgid "Cambia fotocamera"
+msgstr "Switch camera"
+
+msgid "Termina la conversazione"
+msgstr "End the conversation"
+
+msgid "Inizia a parlare"
+msgstr "Start talking"
+
+msgid "Mi collego…"
+msgstr "Connecting…"
+
+msgid "Sto parlando: puoi interrompermi"
+msgstr "I'm talking: you can interrupt me"
+
+msgid "Microfono spento"
+msgstr "Microphone off"
+
+msgid "Ti ascolto"
+msgstr "Listening"
+
+msgid "Chiedimi a voce, anche mostrandomi cosa hai davanti"
+msgstr "Ask me out loud, even showing me what's in front of you"
+
+#
+msgid "Tocca il cerchio per finire: la conversazione resta nella chat."
+msgstr "Tap the circle to finish: the conversation stays in the chat."
+
+msgid ""
+"Accendi la fotocamera per farmi vedere un piatto, un’etichetta, la bilancia."
+msgstr "Turn on the camera to show me a dish, a label, the scales."
+
+msgid "Riaccendi il microfono"
+msgstr "Turn the microphone back on"
+
+msgid "Spegni il microfono"
+msgstr "Turn the microphone off"
+
+#
+msgid "Spegni la fotocamera"
+msgstr "Turn the camera off"
+
+msgid "Accendi la fotocamera"
+msgstr "Turn the camera on"
+
+#
+msgid "(foto)"
+msgstr "(photo)"
+
 msgid "Quanta pasta mangio oggi tra pranzo e cena?"
 msgstr "How much pasta do I eat today between lunch and dinner?"
 
 msgid "Cosa ceno domani?"
 msgstr "What's for dinner tomorrow?"
 
-msgid "Cosa devo cucinare oggi per i prossimi giorni?"
-msgstr "What do I need to cook today for the next few days?"
+msgid "Stasera mangio fuori: cosa prendo?"
+msgstr "I'm eating out tonight: what should I order?"
 
-msgid "Cosa dice il nutrizionista sui legumi?"
-msgstr "What does my nutritionist say about legumes?"
+msgid "Ho mangiato una pizza: ho sgarrato?"
+msgstr "I had a pizza: did I go off plan?"
+
+msgid "(messaggio vocale)"
+msgstr "(voice message)"
 
 msgid "Indietro"
 msgstr "Back"
@@ -145,24 +216,118 @@ msgstr "Back"
 msgid "Chiedi a Languorino"
 msgstr "Ask Languorino"
 
+msgid "Parte dal tuo piano, ma ti aiuta anche fuori"
+msgstr "Starts from your plan, but helps outside it too"
+
 msgid "Risponde con il tuo profilo e il tuo piano"
 msgstr "Answers from your profile and your plan"
+
+#
+msgid "Parla dal vivo"
+msgstr "Talk live"
+
+msgid "Come risponde"
+msgstr "How it answers"
 
 msgid "Nuova conversazione"
 msgstr "New conversation"
 
+#
 msgid ""
 "Chiedimi quello che vuoi sui tuoi pasti: grammature, cosa mangi o cucini e "
-"quando, cosa dice il piano del nutrizionista."
-msgstr ""
-"Ask me anything about your meals: amounts, what you eat or cook and when, "
-"what your nutritionist's plan says."
+"quando, cosa dice il piano del nutrizionista. Puoi anche parlarmi o mandarmi "
+"una foto."
+msgstr "Ask me anything about your meals: amounts, what you eat or cook and when, what your nutritionist's plan says. You can also talk to me or send me a photo."
+
+msgid "Foto"
+msgstr "Photos"
+
+#
+msgid "Dal vivo"
+msgstr "Live"
+
+msgid "La foto parte con la domanda."
+msgstr "The photo goes with your question."
+
+msgid "Togli la foto"
+msgstr "Remove photo"
+
+#
+msgid "Manda una foto"
+msgstr "Send a photo"
+
+#, javascript-format
+msgid "Ti ascolto… %s"
+msgstr "Listening… %s"
+
+#
+msgid "Cosa vuoi sapere?"
+msgstr "What do you want to know?"
 
 msgid "Scrivi una domanda"
 msgstr "Write a question"
 
+msgid "Ferma e invia"
+msgstr "Stop and send"
+
+#
+msgid "Chiedi a voce"
+msgstr "Ask by voice"
+
 msgid "Invia"
 msgstr "Send"
+
+#
+msgid "Come risponde Languorino"
+msgstr "How Languorino answers"
+
+#
+msgid "Quanto è fedele al piano"
+msgstr "How closely it sticks to the plan"
+
+#
+msgid "Solo il piano"
+msgstr "Only the plan"
+
+#
+msgid "Risponde con il piano e le sostituzioni del nutrizionista."
+msgstr "Answers with the plan and the nutritionist's substitutions."
+
+msgid "Flessibile"
+msgstr "Flexible"
+
+msgid ""
+"Parte dal piano ma ti aiuta anche fuori: ristorante, cibi che non ci sono, "
+"sostituzioni stimate."
+msgstr "Starts from the plan but helps outside it too: restaurants, foods that aren't there, estimated substitutions."
+
+msgid "Dimmi quando sgarro"
+msgstr "Tell me when I go off plan"
+
+msgid "Se quello che racconti esce dal piano te lo dice, e come rientrare."
+msgstr "If what you tell it goes off the plan, it says so, and how to get back on track."
+
+msgid "Tono"
+msgstr "Tone"
+
+msgid "Incoraggiante"
+msgstr "Encouraging"
+
+msgid "Diretto"
+msgstr "Direct"
+
+#
+msgid "Risposte"
+msgstr "Answers"
+
+msgid "Brevi"
+msgstr "Short"
+
+msgid "Con i conti e il perché"
+msgstr "With the maths and the why"
+
+msgid "Leggi le risposte ad alta voce"
+msgstr "Read answers aloud"
 
 msgid "Cosa mangiamo oggi? Ci pensiamo insieme."
 msgstr "What are we eating today? Let's work it out together."
@@ -240,8 +405,8 @@ msgid ""
 "Quando avrai un piano alimentare, qui troverai i pasti di oggi e di domani e "
 "cosa preparare."
 msgstr ""
-"Once you have a meal plan, you'll find today's and tomorrow's meals here, and"
-" what to prep."
+"Once you have a meal plan, you'll find today's and tomorrow's meals here, "
+"and what to prep."
 
 msgid "Crea il piano"
 msgstr "Create the plan"
@@ -262,8 +427,9 @@ msgid "Niente"
 msgstr "Nothing"
 
 msgid ""
-"Ciao! Ti faccio qualche domanda per conoscerti e proporti cosa mangiare. Puoi"
-" scrivere o parlare. Per cominciare: hai allergie o intolleranze alimentari?"
+"Ciao! Ti faccio qualche domanda per conoscerti e proporti cosa mangiare. "
+"Puoi scrivere o parlare. Per cominciare: hai allergie o intolleranze "
+"alimentari?"
 msgstr ""
 "Hi! I'll ask you a few questions to get to know you and suggest what to eat. "
 "You can type or talk. To start: do you have any food allergies or "
@@ -275,57 +441,20 @@ msgstr "A quick chat"
 msgid "Rispondi a voce o per iscritto: alla fine controlli tutto"
 msgstr "Answer by voice or in writing: you check everything at the end"
 
-msgid "Leggi le risposte ad alta voce"
-msgstr "Read answers aloud"
-
 msgid "Parliamo"
 msgstr "Let's talk"
 
 msgid "Chat"
 msgstr "Chat"
 
-#, javascript-format
-msgid "Ti ascolto… %s"
-msgstr "Listening… %s"
-
 msgid "Scrivi la tua risposta"
 msgstr "Write your answer"
-
-msgid "Ferma e invia"
-msgstr "Stop and send"
 
 msgid "Rispondi a voce"
 msgstr "Answer by voice"
 
-msgid "La conversazione si è interrotta. Riprova."
-msgstr "The conversation dropped. Try again."
-
 msgid "Ciao, iniziamo."
 msgstr "Hi, let's start."
-
-msgid "Non riesco a usare il microfono: controlla i permessi del browser."
-msgstr "I can't use the microphone: check the browser permissions."
-
-msgid "La conversazione non è partita. Riprova."
-msgstr "The conversation didn't start. Try again."
-
-msgid "Termina la conversazione"
-msgstr "End the conversation"
-
-msgid "Inizia a parlare"
-msgstr "Start talking"
-
-msgid "Mi collego…"
-msgstr "Connecting…"
-
-msgid "Sto parlando: puoi interrompermi"
-msgstr "I'm talking: you can interrupt me"
-
-msgid "Microfono spento"
-msgstr "Microphone off"
-
-msgid "Ti ascolto"
-msgstr "Listening"
 
 msgid "Conversazione finita"
 msgstr "Conversation over"
@@ -338,12 +467,6 @@ msgstr "Tap the circle to finish. What I understand shows up in the summary."
 
 msgid "Tocca il cerchio e rispondi a voce: ti faccio io le domande."
 msgstr "Tap the circle and answer out loud: I'll ask the questions."
-
-msgid "Riaccendi il microfono"
-msgstr "Turn the microphone back on"
-
-msgid "Spegni il microfono"
-msgstr "Turn the microphone off"
 
 msgid "Allergia"
 msgstr "Allergy"
@@ -572,6 +695,23 @@ msgid_plural "%s settimane"
 msgstr[0] "%s week"
 msgstr[1] "%s weeks"
 
+msgid "Ripeti"
+msgstr "Repeat"
+
+msgid "Una volta sola"
+msgstr "Just once"
+
+#, javascript-format
+msgid "Ogni settimana"
+msgid_plural "Ogni %s settimane"
+msgstr[0] "Every week"
+msgstr[1] "Every %s weeks"
+
+msgid ""
+"Qualche giorno prima te ne preparo uno nuovo con le stesse scelte; quando "
+"comincia diventa quello in uso."
+msgstr "A few days before, I'll prepare a new one with the same choices; when it starts it becomes the one in use."
+
 msgid "Il piano da seguire"
 msgstr "The plan to follow"
 
@@ -588,16 +728,16 @@ msgid "con alimenti equivalenti"
 msgstr "with equivalent foods"
 
 msgid ""
-"Ogni pasto segue le sue opzioni e grammature; frequenze e alimenti da evitare"
-" li controllo io."
+"Ogni pasto segue le sue opzioni e grammature; frequenze e alimenti da "
+"evitare li controllo io."
 msgstr ""
 "Every meal follows its options and amounts; I check frequencies and foods to "
 "avoid."
 
 msgid ""
 "Prima serve il piano alimentare: cosa dovresti mangiare, con quantità e "
-"frequenze. Lo scrivo io dalle linee guida o lo carichi dal tuo nutrizionista;"
-" poi torni qui."
+"frequenze. Lo scrivo io dalle linee guida o lo carichi dal tuo "
+"nutrizionista; poi torni qui."
 msgstr ""
 "First you need an eating plan: what you should eat, with amounts and "
 "frequencies. I write it from the guidelines or you upload your "
@@ -682,8 +822,8 @@ msgid "Piano alimentare"
 msgstr "Eating plan"
 
 msgid ""
-"Il piano dice cosa dovresti mangiare: per ogni pasto alimenti e grammature, e"
-" quante volte a settimana. Caricalo dal nutrizionista o lo scrivo io dalle "
+"Il piano dice cosa dovresti mangiare: per ogni pasto alimenti e grammature, "
+"e quante volte a settimana. Caricalo dal nutrizionista o lo scrivo io dalle "
 "linee guida; poi preparo le settimane seguendolo."
 msgstr ""
 "The plan says what you should eat: foods and amounts for every meal, and how "
@@ -731,8 +871,8 @@ msgid "Leggi il piano"
 msgstr "Read the plan"
 
 msgid ""
-"Languorino non sostituisce il nutrizionista: segue le sue indicazioni, ma per"
-" dubbi su dosi e salute chiedi a lui."
+"Languorino non sostituisce il nutrizionista: segue le sue indicazioni, ma "
+"per dubbi su dosi e salute chiedi a lui."
 msgstr ""
 "Languorino doesn't replace your nutritionist: it follows their advice, but "
 "ask them about portions and health."
@@ -752,15 +892,15 @@ msgid ""
 "esigenze di salute decide il medico o un nutrizionista."
 msgstr ""
 "Written from the guidelines and your profile: check options, amounts and "
-"frequencies, change what doesn't feel right and confirm. It's indicative: for"
-" health needs, your doctor or a nutritionist decides."
+"frequencies, change what doesn't feel right and confirm. It's indicative: "
+"for health needs, your doctor or a nutritionist decides."
 
 msgid ""
-"Letto automaticamente: controlla opzioni e grammature con il piano originale,"
-" correggi e conferma."
+"Letto automaticamente: controlla opzioni e grammature con il piano "
+"originale, correggi e conferma."
 msgstr ""
-"Read automatically: check options and portions against the original plan, fix"
-" and confirm."
+"Read automatically: check options and portions against the original plan, "
+"fix and confirm."
 
 msgid "Confermato: puoi preparare le settimane seguendolo."
 msgstr "Confirmed: you can prepare the weeks following it."
@@ -813,9 +953,9 @@ msgid ""
 "pasta, 100 g pane): il piano li usa per variare le opzioni. Un gruppo serve "
 "almeno due alimenti."
 msgstr ""
-"Foods that can replace each other, each with its own amount (e.g. 80 g pasta,"
-" 100 g bread): the plan uses them to vary the options. A group needs at least"
-" two foods."
+"Foods that can replace each other, each with its own amount (e.g. 80 g "
+"pasta, 100 g bread): the plan uses them to vary the options. A group needs "
+"at least two foods."
 
 msgid "Gruppo"
 msgstr "Group"
@@ -893,6 +1033,106 @@ msgstr "Reading…"
 msgid "Rileggi dai file"
 msgstr "Read again from the files"
 
+msgid "Manda a Scontrino"
+msgstr "Send to Scontrino"
+
+msgid "Scontrino non è collegato: la spesa si fa lì, nella lista della casa."
+msgstr "Scontrino isn't connected: shopping is done there, in the household list."
+
+msgid "Il cibo del piano è su Scontrino"
+msgstr "The plan's food is on Scontrino"
+
+#
+msgid "La spesa del piano"
+msgstr "The plan's shopping"
+
+#, javascript-format
+msgid "È in «%s» e si aggiorna da solo quando cambi i pasti."
+msgstr "It's in “%s” and updates by itself when you change meals."
+
+msgid ""
+"Tutto il cibo del piano nella lista di casa, con le cose per la casa e i "
+"ricorrenti di Scontrino."
+msgstr ""
+"All the plan's food in the household list, with Scontrino's household items "
+"and recurring ones."
+
+#, javascript-format
+msgid "%s voce nella lista"
+msgid_plural "%s voci nella lista"
+msgstr[0] "%s item in the list"
+msgstr[1] "%s items in the list"
+
+msgid "Apri Scontrino una volta con il tuo account, poi riprova."
+msgstr "Open Scontrino once with your account, then try again."
+
+msgid "Apri Scontrino"
+msgstr "Open Scontrino"
+
+msgid "Apri la lista"
+msgstr "Open the list"
+
+msgid "Rimanda ora"
+msgstr "Resend now"
+
+msgid "Manda"
+msgstr "Send"
+
+#
+msgid "Mandalo da solo"
+msgstr "Send it automatically"
+
+msgid ""
+"Ogni piano va su Scontrino da solo, i giorni che scegli prima che cominci."
+msgstr "Every plan goes to Scontrino by itself, the days you choose before it starts."
+
+#, javascript-format
+msgid "Ogni piano va su Scontrino da solo %s giorno prima che cominci."
+msgid_plural "Ogni piano va su Scontrino da solo %s giorni prima che cominci."
+msgstr[0] "Every plan goes to Scontrino by itself %s day before it starts."
+msgstr[1] "Every plan goes to Scontrino by itself %s days before it starts."
+
+#
+msgid "No, a mano"
+msgstr "No, by hand"
+
+#, javascript-format
+msgid "%s giorno prima"
+msgid_plural "%s giorni prima"
+msgstr[0] "%s day before"
+msgstr[1] "%s days before"
+
+#, javascript-format
+msgid "Si ripete ogni settimana"
+msgid_plural "Si ripete ogni %s settimane"
+msgstr[0] "Repeats every week"
+msgstr[1] "Repeats every %s weeks"
+
+msgid "Ripetuto"
+msgstr "Repeated"
+
+#
+msgid "Ripeti il piano"
+msgstr "Repeat the plan"
+
+#, javascript-format
+msgid ""
+"Si è già ripetuto: il prossimo comincia %s. Cambia la ripetizione da lì."
+msgstr "It has already repeated: the next one starts %s. Change the repetition from there."
+
+msgid ""
+"Qualche giorno prima te ne preparo uno nuovo con le stesse scelte: pasti, "
+"porzioni, meal prep, piano alimentare. Quando comincia diventa quello in uso."
+msgstr "A few days before, I'll prepare a new one with the same choices: meals, servings, meal prep, eating plan. When it starts it becomes the one in use."
+
+#
+msgid "Non ripetere"
+msgstr "Don't repeat"
+
+#, javascript-format
+msgid "Il prossimo comincia %s."
+msgstr "The next one starts %s."
+
 msgid "Ancora nessuna preparazione"
 msgstr "No meal prep yet"
 
@@ -942,9 +1182,6 @@ msgid_plural "%s porzioni"
 msgstr[0] "%s serving"
 msgstr[1] "%s servings"
 
-msgid "Fai la spesa"
-msgstr "Go shopping"
-
 msgid "Fallo vedere a qualcuno"
 msgstr "Share it with someone"
 
@@ -971,11 +1208,11 @@ msgid "Rifai da capo"
 msgstr "Start over"
 
 msgid ""
-"Controlla i pasti: cambia gli alimenti che non ti tornano, scegli le ricette,"
-" poi attiva: comparirà in “Oggi”."
+"Controlla i pasti: cambia gli alimenti che non ti tornano, scegli le "
+"ricette, poi attiva: comparirà in “Oggi”."
 msgstr ""
-"Check the meals: change the foods that don't suit you, pick the recipes, then"
-" activate: it will show up in “Today”."
+"Check the meals: change the foods that don't suit you, pick the recipes, "
+"then activate: it will show up in “Today”."
 
 msgid "Rifare la preparazione?"
 msgstr "Redo the meal prep?"
@@ -1179,15 +1416,12 @@ msgstr "Nothing suitable this time: try again, maybe with a craving."
 msgid "Fai vedere il tuo piano"
 msgstr "Share your plan"
 
+#
 msgid ""
 "Chi scegli vede il tuo piano di oggi e le sue ricette, sempre aggiornato, ma "
-"non può cambiarlo. Le tue liste della spesa invece le fate insieme: le vede "
-"in Spesa, spunta e aggiunge. Gli arriva una mail. Serve che abbia un account."
-msgstr ""
-"The people you choose see your current plan and its recipes, always up to "
-"date, but can't change it. Your shopping lists, though, you share: they see "
-"them in Shopping, tick and add items. They get an email. They need an "
-"account."
+"non può cambiarlo. La spesa la fate insieme su Scontrino, nella lista della "
+"casa. Gli arriva una mail. Serve che abbia un account."
+msgstr "The people you choose see your current plan and its recipes, always up to date, but can't change it. You do the shopping together on Scontrino, in the household list. They get an email. They need an account."
 
 msgid "Email"
 msgstr "Email"
@@ -1522,8 +1756,8 @@ msgid "Peso (kg)"
 msgstr "Weight (kg)"
 
 msgid ""
-"Altezza e peso servono solo a calibrare le porzioni del piano. Restano tuoi e"
-" non si condividono."
+"Altezza e peso servono solo a calibrare le porzioni del piano. Restano tuoi "
+"e non si condividono."
 msgstr ""
 "Height and weight are only used to size the portions in your plan. They stay "
 "yours and are never shared."
@@ -1583,8 +1817,8 @@ msgid "Aggiungi una patologia"
 msgstr "Add a condition"
 
 msgid ""
-"Languorino ti aiuta a organizzarti ma non sostituisce medico o nutrizionista:"
-" con una patologia segui sempre le loro indicazioni."
+"Languorino ti aiuta a organizzarti ma non sostituisce medico o "
+"nutrizionista: con una patologia segui sempre le loro indicazioni."
 msgstr ""
 "Languorino helps you get organised but doesn't replace a doctor or "
 "nutritionist: with a health condition, always follow their advice."
@@ -1739,8 +1973,8 @@ msgid "Eliminare il ricettario?"
 msgstr "Delete the cookbook?"
 
 msgid ""
-"Spariscono il PDF e le sue ricette. Quelle che hai salvato nel tuo ricettario"
-" restano."
+"Spariscono il PDF e le sue ricette. Quelle che hai salvato nel tuo "
+"ricettario restano."
 msgstr ""
 "The PDF and its recipes will disappear. The ones you saved to your cookbook "
 "stay."
@@ -1767,8 +2001,8 @@ msgid ""
 "Rilegge il PDF per riprendere quantità e passaggi che la prima lettura ha "
 "perso. Foto e illustrazioni restano."
 msgstr ""
-"Reads the PDF again to pick up quantities and steps the first reading missed."
-" Photos and illustrations stay."
+"Reads the PDF again to pick up quantities and steps the first reading "
+"missed. Photos and illustrations stay."
 
 #, javascript-format
 msgid "Ultima rilettura: %s ricetta aggiornata"
@@ -1790,8 +2024,8 @@ msgid ""
 "passaggi della nuova lettura. In quelle salvate nel tuo ricettario aggiungo "
 "solo le quantità che mancano. Foto e illustrazioni non cambiano."
 msgstr ""
-"Recipes you haven't saved get the ingredients, quantities, servings and steps"
-" of the new reading. In the ones saved in your cookbook I only add the "
+"Recipes you haven't saved get the ingredients, quantities, servings and "
+"steps of the new reading. In the ones saved in your cookbook I only add the "
 "missing quantities. Photos and illustrations don't change."
 
 #, javascript-format
@@ -1903,12 +2137,6 @@ msgstr "Reply"
 msgid "Commento"
 msgstr "Comment"
 
-msgid "Togli la foto"
-msgstr "Remove photo"
-
-msgid "Foto"
-msgstr "Photos"
-
 msgid "Pubblica"
 msgstr "Public"
 
@@ -1932,8 +2160,8 @@ msgid ""
 "È il tuo profilo pubblico: lo vede chiunque. Ci sono solo le ricette che hai "
 "reso pubbliche."
 msgstr ""
-"This is your public profile: anyone can see it. It only shows the recipes you"
-" made public."
+"This is your public profile: anyone can see it. It only shows the recipes "
+"you made public."
 
 msgid "Importa ricette"
 msgstr "Import recipes"
@@ -1942,11 +2170,11 @@ msgid "Dalla carta al ricettario"
 msgstr "From paper to cookbook"
 
 msgid ""
-"Fotografa le ricette scritte a mano: le leggo io, tu controlli e confermi. Un"
-" PDF diventa un ricettario da sfogliare."
+"Fotografa le ricette scritte a mano: le leggo io, tu controlli e confermi. "
+"Un PDF diventa un ricettario da sfogliare."
 msgstr ""
-"Take photos of handwritten recipes: I read them, you check and confirm. A PDF"
-" becomes a cookbook to browse."
+"Take photos of handwritten recipes: I read them, you check and confirm. A "
+"PDF becomes a cookbook to browse."
 
 msgid "Scatta o scegli dalla galleria, anche più pagine"
 msgstr "Take or pick from your gallery, several pages too"
@@ -1977,8 +2205,8 @@ msgid ""
 "Una pagina per foto, dritta e con buona luce. Al massimo %s foto alla volta, "
 "fino a 10 MB l’una."
 msgstr ""
-"One page per photo, straight and well lit. At most %s photos at a time, up to"
-" 10 MB each."
+"One page per photo, straight and well lit. At most %s photos at a time, up "
+"to 10 MB each."
 
 msgid "Leggi le ricette"
 msgstr "Read the recipes"
@@ -2439,6 +2667,16 @@ msgstr "Write it by hand"
 msgid "Ingredienti dal catalogo, passi, tag"
 msgstr "Ingredients from the catalogue, steps, tags"
 
+#
+msgid "Raccontala a voce"
+msgstr "Tell it out loud"
+
+msgid "Tocca di nuovo quando hai finito"
+msgstr "Tap again when you're done"
+
+msgid "Ingredienti e passi come li diresti a qualcuno: li scrivo io"
+msgstr "Ingredients and steps as you'd tell someone: I'll write them down"
+
 msgid "Solo tu la vedi."
 msgstr "Only you can see it."
 
@@ -2632,6 +2870,9 @@ msgstr[1] "%s times a week"
 msgid "Da comprare sempre"
 msgstr "Always buy"
 
+msgid "Spesa"
+msgstr "Shopping"
+
 msgid "Ricorrenti"
 msgstr "Recurring"
 
@@ -2760,44 +3001,6 @@ msgstr[1] "%s things you always buy, for these days"
 
 msgid "Scegli colazione, merende e cose che compri sempre"
 msgstr "Choose breakfast, snacks and things you always buy"
-
-msgid "Manda a Scontrino"
-msgstr "Send to Scontrino"
-
-#, javascript-format
-msgid "Il cibo del piano è in «%s» e si aggiorna da solo quando cambi i pasti."
-msgstr ""
-"The plan's food is in “%s” and updates by itself when you change meals."
-
-msgid ""
-"Tutto il cibo del piano nella lista di casa, con le cose per la casa e i "
-"ricorrenti di Scontrino."
-msgstr ""
-"All the plan's food in the household list, with Scontrino's household items "
-"and recurring ones."
-
-#, javascript-format
-msgid "%s voce nella lista"
-msgid_plural "%s voci nella lista"
-msgstr[0] "%s item in the list"
-msgstr[1] "%s items in the list"
-
-msgid "Apri Scontrino una volta con il tuo account, poi riprova."
-msgstr "Open Scontrino once with your account, then try again."
-
-#| msgid "Apri cornhub"
-msgid "Apri Scontrino"
-msgstr "Open Scontrino"
-
-#| msgid "Riapri la lista"
-msgid "Apri la lista"
-msgstr "Open the list"
-
-msgid "Rimanda ora"
-msgstr "Resend now"
-
-msgid "Manda"
-msgstr "Send"
 
 msgid "Spesa fatta"
 msgstr "Shopping done"

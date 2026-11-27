@@ -1,5 +1,7 @@
 # 0024 — Ricorrenti della spesa, suggeriti dal piano alimentare
 
+> **Superata** dall'[ADR 0028](0028-spesa-solo-su-scontrino.md): la spesa si fa solo su Scontrino.
+
 La spesa ha due parti: quello che serve per i pasti della preparazione (ADR
 0008, 0023) e i **ricorrenti**, cioè cose che si comprano sempre anche se la
 preparazione non le mette nei giorni. Esempi: la colazione tolta dal piano, le

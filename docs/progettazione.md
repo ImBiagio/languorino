@@ -41,7 +41,7 @@ flowchart LR
     W[Wizard e profilo]
     P[Piano e prep]
     R[Ricettario]
-    S[Spesa]
+    S[Spesa su Scontrino]
     C[Cosa cucino oggi]
   end
   subgraph Backend [Django + DRF]
@@ -69,7 +69,7 @@ flowchart LR
 | `profiles` | profilo alimentare: dati fisici, obiettivi, stile di vita, preferenze, allergie |
 | `recipes` | ricette, ingredienti, tag, immagini, condivisione |
 | `plans` | piano alimentare (del nutrizionista o dalle linee guida), preparazione, pasti per ingredienti, ricette suggerite |
-| `shopping` | liste della spesa e generazione dal piano |
+| `shopping` | il cibo del piano sommato e mandato a Scontrino, anche da solo (ADR 0028) |
 | `jobs` | i lavori lunghi: import, generazioni, con stato, file in ingresso e bozza in uscita |
 | `ai` | client Gemini, prompt, schemi, registro delle chiamate |
 
@@ -92,8 +92,7 @@ erDiagram
   PrepSession ||--o{ PlannedMeal : "cucinati qui"
   User ||--o| NutritionistPlan : "caricato"
   MealPlan }o--o| NutritionistPlan : rispetta
-  User ||--o{ ShoppingList : spesa
-  ShoppingList ||--o{ ShoppingItem : voci
+  MealPlan |o--o| MealPlan : "ripete (repeat_from)"
   User ||--o{ Job : avvia
 ```
 
@@ -377,7 +376,11 @@ equivalenti con le stesse grammature e frequenze.
 
 ### 4.7 Spesa
 
-Tutto codice, niente LLM.
+Le liste di Languorino non ci sono più: la spesa si fa su Scontrino (ADR
+0028) e qui resta il calcolo del cibo del piano (`shopping/aggregate.py`), che
+`shopping/scontrino.py` manda alla lista della casa, a mano o da solo
+`Profile.scontrino_auto_days` giorni prima che il piano cominci. Il calcolo,
+tutto codice e niente LLM, è quello di sempre:
 
 1. Si scelgono piano e intervallo di date.
 2. Per ogni `PlannedMeal` si scalano le quantità: `quantità × porzioni del
@@ -387,11 +390,8 @@ Tutto codice, niente LLM.
    mazzetto") resta su una voce a parte, senza somma.
 4. Le voci si raggruppano per reparto. I basilari (sale, olio, spezie) partono
    come "ce l'ho già" e si riattivano con un tocco.
-5. Le voci restano modificabili; se il piano cambia, "Ricalcola" aggiorna solo
-   le voci non toccate a mano.
-
-**Spesino** (più avanti): un'API in uscita che manda la lista a Spesino.
-Oggi basta tenere il formato delle voci semplice e stabile.
+5. Le voci restano modificabili in Scontrino; se il piano cambia, il rinvio
+   sostituisce solo le righe del piano non toccate a mano.
 
 ### 4.8 Condivisione delle ricette
 
@@ -424,8 +424,9 @@ serve.
 | `PATCH /api/plans/{id}/meals/{meal_id}` · `POST …/regenerate` | scambia o rigenera un pasto |
 | `GET /api/plans/{id}/prep/{session_id}` | sessione di prep con la guida |
 | `GET/POST /api/nutritionist-plans`, `…/{id}` | piano del nutrizionista |
-| `GET/POST /api/shopping`, `…/{id}` · `…/{id}/items` | liste della spesa e voci |
-| `POST /api/shopping/{id}/regenerate` | ricalcola dal piano |
+| `POST /api/plans/{id}/scontrino` | manda il cibo del piano a Scontrino (ADR 0026, 0028) |
+| `PATCH /api/plans/{id}` `{repeat_weeks}` | ripetizione del piano (ADR 0029) |
+| `POST /api/ask` · `POST /api/ask/live` | chat sul piano, anche con voce e foto · token per la conversazione dal vivo (ADR 0027) |
 | `POST /api/cook-today/scan` · `POST /api/cook-today/suggest` | foto del frigo letta in un job · ricette dal ricettario subito e job con le idee nuove (ADR 0009) |
 
 ---
@@ -438,9 +439,8 @@ mobile, al massimo cinque voci.
 | Voce | Cosa c'è |
 |---|---|
 | **Oggi** (home) | i pasti di oggi e di domani, la prossima sessione di prep, il bottone grande "Cosa cucino oggi?" |
-| **Piano** | settimana in griglia (giorni × pasti) con le due viste "Cosa mangi" e "Cosa prepari"; "Nuovo piano" apre la procedura di generazione |
+| **Piano** | settimana in griglia (giorni × pasti) con le due viste "Cosa mangi" e "Cosa prepari"; "Nuovo piano" apre la procedura di generazione; "Manda a Scontrino" e "Ripeti il piano" |
 | **Ricette** | ricettario con ricerca, filtri per tag, tempo e pasto; il FAB "Aggiungi" apre a mano, da foto, da PDF, a voce |
-| **Spesa** | lista attiva per reparto, con spunte; "Genera dal piano" |
 | **Profilo** | profilo alimentare, nutrizionista, account e lingua |
 
 Schermate di contorno: wizard di onboarding (a tutto schermo, prima di tutto

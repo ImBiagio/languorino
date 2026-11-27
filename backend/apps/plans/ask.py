@@ -1,4 +1,4 @@
-"""Chiedi a Languorino: una chat che risponde con i dati dell'utente (ADR 0016).
+"""Chiedi a Languorino: una chat che risponde con i dati dell'utente (ADR 0016, 0027).
 
 "Quanta pasta mangio oggi tra pranzo e cena?", "cosa ceno domani?", "quante
 volte posso mangiare legumi?". Gemini riceve il profilo (forma ridotta, come
@@ -9,6 +9,13 @@ Le grammature a persona le calcola il codice, con le stesse regole della
 pagina del piano (``PlannedMealSerializer.get_portion``), e c'e' gia' anche il
 totale del giorno: all'LLM resta da sommare pochi numeri gia' scritti, non da
 dividere ricette per porzioni. La chat legge e basta: non cambia niente.
+
+Come risponde lo decide l'utente (``Profile.ask_settings``, ADR 0027): solo
+il piano o anche fuori dal piano, se dire degli sgarri, tono e lunghezza. Le
+regole fisse stanno in ``PROMPT``, quelle che cambiano in ``style_rules``,
+che usa anche la conversazione dal vivo (``ask_live``). Alla domanda si puo'
+allegare una registrazione (la si trascrive in ``heard``) o una foto (un
+piatto, un'etichetta, il menu del ristorante).
 """
 
 from __future__ import annotations
@@ -20,8 +27,9 @@ from decimal import Decimal
 from django.db.models import Prefetch
 from pydantic import BaseModel, Field
 
-from apps.ai.client import generate
+from apps.ai.client import file_part, generate
 from apps.profiles.interview import _known
+from apps.profiles.models import Profile, ask_settings_of
 from apps.recipes.importing import LANGUAGES
 from apps.recipes.matching import normalize
 from apps.recipes.models import Recipe, RecipeIngredient
@@ -37,6 +45,9 @@ MAX_MESSAGE_CHARS = 1000
 # turno senza servire alle domande di tutti i giorni.
 DAYS_BEFORE = 1
 DAYS_AFTER = 7
+# Per dire se si sgarra servono anche i giorni gia' passati della settimana:
+# le frequenze ("legumi 3 volte") si contano su quelli.
+DAYS_BEFORE_WITH_WARNINGS = 6
 MAX_REPLY_CHARS = 2000
 
 WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
@@ -51,20 +62,21 @@ class AskReply(BaseModel):
         description="true se per rispondere va calcolato l'equivalente di un alimento che "
         "NON e' nel piano ne' nei sostituti ne' nella tabella del nutrizionista",
     )
-    reply: str = Field(description="La risposta, breve, in testo semplice")
+    reply: str = Field(description="La risposta, in testo semplice")
+    heard: str = Field(
+        default="",
+        description="Con una registrazione: quello che la persona ha detto, parola per parola",
+    )
 
 
 PROMPT = """Sei l'assistente di Languorino, un'app che organizza i pasti. Rispondi
 alle domande della persona sul suo profilo, sul suo piano alimentare e sul
-piano del suo nutrizionista. Parla in {language}, dai del tu, frasi brevi.
+piano del suo nutrizionista. Parla in {language}, dai del tu. {style}
 
 Oggi e' {today}.
 
 Regole:
-- Rispondi SOLO con i dati qui sotto (e con le stime della regola sugli
-  alimenti diversi). Se la risposta non c'e', dillo e suggerisci dove
-  guardare nell'app (Piano, Ricette, Profilo); quando hai risposto non
-  aggiungere rimandi. Non inventare pasti, ricette o grammature.
+{scope}
 - Quantita': rispondi in modo CATEGORICO, col numero esatto nella prima
   frase ("A pranzo 80 g di pasta."). Niente "circa", "piu' o meno",
   "dipende", "chiedi al nutrizionista" quando il numero c'e'. Le grammature
@@ -91,6 +103,8 @@ Regole:
      nutrizionista" per un cambio di alimento.
   Il resto del pasto resta com'e'. Adattare un alimento cosi' non e'
   cambiare la dieta.
+{warnings}
+{media}
 - "Questo", "quello" si riferiscono a cio' di cui si parla nella conversazione.
 - Non dare consigli medici e non cambiare la dieta (piu' o meno cibo, pasti
   saltati, obiettivi). Se chiede di mangiarne di piu' o di meno ("posso
@@ -112,6 +126,66 @@ Piano del nutrizionista:
 
 Conversazione:
 {history}"""
+
+
+SCOPE_PLAN = """- Rispondi SOLO con i dati qui sotto (e con le stime della regola sugli
+  alimenti diversi). Se la risposta non c'e', dillo e suggerisci dove
+  guardare nell'app (Piano, Ricette, Profilo); quando hai risposto non
+  aggiungere rimandi. Non inventare pasti, ricette o grammature."""
+
+SCOPE_FLEXIBLE = """- Parti sempre dai dati qui sotto, ma sii FLESSIBILE: rispondi anche su
+  cibi, piatti e occasioni che nel piano non ci sono (una cena fuori, un
+  pasto saltato, quello che c'e' in casa, uno spuntino). Proponi
+  sostituzioni equivalenti anche per alimenti che non sono nel piano ne'
+  nella tabella del nutrizionista, con la grammatura stimata come nella
+  regola sugli alimenti diversi e "e' una mia stima, non del nutrizionista".
+  Al ristorante o davanti a un piatto pronto, di' quale scelta si avvicina
+  di piu' al pasto del piano e quanto mangiarne. Non inventare cosa dice il
+  piano: quello che e' tuo dillo come consiglio tuo."""
+
+WARNINGS = """- SGARRI: se la persona racconta che ha mangiato, o vuole mangiare, qualcosa
+  che esce dal piano (un alimento da evitare, non previsto in quel pasto,
+  piu' della grammatura, oltre le volte a settimana, un pasto in piu'),
+  dillo chiaro nella prima frase ("Questo e' uno sgarro: ..."), spiega in una
+  riga cosa non torna rispetto al piano e, se c'e', come rientrare nei pasti
+  che vengono restando dentro al piano (l'opzione piu' leggera, la
+  frequenza gia' consumata), mai saltando pasti o mangiando meno del piano.
+  Niente prediche e niente sensi di colpa: uno sgarro capita. Se invece e'
+  tutto nel piano, dillo ("Sei nel piano.")."""
+
+NO_WARNINGS = """- Non commentare se quello che racconta esce dal piano, a meno che non lo
+  chieda: rispondi alla domanda."""
+
+STYLES = {
+    ("friendly", "short"): "Tono caldo e incoraggiante, frasi brevi: due o tre al massimo.",
+    ("friendly", "detailed"): "Tono caldo e incoraggiante; spiega il perche' e i conti, "
+    "senza giri di parole.",
+    ("direct", "short"): "Tono asciutto e diretto, senza complimenti: una o due frasi.",
+    ("direct", "detailed"): "Tono asciutto e diretto, senza complimenti; spiega il perche' "
+    "e i conti.",
+}
+
+MEDIA = {
+    "audio": """- La domanda di questo turno e' nella registrazione allegata: trascrivila
+  parola per parola in "heard" e rispondi a quella.""",
+    "photo": """- Con la domanda c'e' una foto (un piatto, un'etichetta, un menu, la
+  dispensa): guardala, di' in una riga cosa vedi e usala per rispondere
+  (quanto mangiarne secondo il piano, se ci sta nel piano). Le quantita' a
+  occhio dalla foto sono stime: dillo.""",
+}
+
+
+def style_rules(settings: dict) -> dict:
+    """I pezzi del prompt che dipendono dalle impostazioni (ADR 0027)."""
+    return {
+        "style": STYLES.get((settings["tone"], settings["length"]), STYLES[("friendly", "short")]),
+        "scope": SCOPE_FLEXIBLE if settings["mode"] == "flexible" else SCOPE_PLAN,
+        "warnings": WARNINGS if settings["warn_off_plan"] else NO_WARNINGS,
+    }
+
+
+def user_settings(user) -> dict:
+    return ask_settings_of(Profile.objects.filter(user=user).first())
 
 
 def _day(day: date, today: date) -> str:
@@ -168,7 +242,13 @@ def _meals(plan: MealPlan, start: date, end: date):
     )
 
 
-def plan_text(plan: MealPlan | None, today: date, rules: dict | None = None) -> str:
+def plan_text(
+    plan: MealPlan | None,
+    today: date,
+    rules: dict | None = None,
+    *,
+    days_before: int = DAYS_BEFORE,
+) -> str:
     """I pasti intorno a oggi con le grammature a persona; con le regole del
     nutrizionista, sotto ogni alimento che e' nella sua tabella, i sostituti
     gia' in proporzione (``nutritionist.swaps_for``)."""
@@ -178,7 +258,7 @@ def plan_text(plan: MealPlan | None, today: date, rules: dict | None = None) -> 
         return "Nessun piano attivo."
     end = plan.start_date + timedelta(days=plan.days - 1)
     lines = [f"Piano dal {plan.start_date.isoformat()} al {end.isoformat()}."]
-    start, stop = today - timedelta(days=DAYS_BEFORE), today + timedelta(days=DAYS_AFTER)
+    start, stop = today - timedelta(days=days_before), today + timedelta(days=DAYS_AFTER)
     if start > plan.start_date or stop < end:
         lines.append(
             f"Qui ci sono solo i giorni dal {max(start, plan.start_date).isoformat()} "
@@ -283,22 +363,47 @@ def needs_estimate(answer: AskReply) -> bool:
     return answer.estimate or "stima" in text or "estimate" in text
 
 
-def ask(user, messages: list[dict], *, language: str = "it", today: date | None = None) -> dict:
-    today = today or date.today()
+def context(user, today: date, settings: dict) -> dict:
+    """Profilo, piano e nutrizionista come li legge il modello (chat e voce)."""
     plan = current_plan(user, today)
     chosen = chosen_nutritionist(plan, user)
+    before = DAYS_BEFORE_WITH_WARNINGS if settings["warn_off_plan"] else DAYS_BEFORE
+    return {
+        "today": _day(today, today),
+        "known": _known(user),
+        "plan": plan_text(plan, today, chosen.rules if chosen else None, days_before=before),
+        "nutritionist": nutritionist_text(plan, user),
+    }
+
+
+def ask(
+    user,
+    messages: list[dict],
+    *,
+    language: str = "it",
+    today: date | None = None,
+    audio: list[tuple[bytes, str]] = (),
+    photos: list[tuple[bytes, str]] = (),
+) -> dict:
+    """La risposta all'ultima domanda: ``{"reply", "heard", "model"}``.
+    ``audio`` e ``photos``: ``(byte, tipo)`` allegati all'ultima domanda."""
+    today = today or date.today()
+    settings = user_settings(user)
+    media = [MEDIA[kind] for kind, files in (("audio", audio), ("photo", photos)) if files]
     prompt = PROMPT.format(
         language=LANGUAGES.get(language[:2], "italiano"),
-        today=_day(today, today),
-        known=_known(user),
-        plan=plan_text(plan, today, chosen.rules if chosen else None),
-        nutritionist=nutritionist_text(plan, user),
+        media="\n".join(media),
         history=_history(messages),
+        **style_rules(settings),
+        **context(user, today, settings),
     )
+    parts = [prompt, *[file_part(data, mime) for data, mime in [*audio, *photos]]]
+    # Con un file la richiesta e' audio o foto: un'altra voce del listino.
+    feature = "ask_audio" if audio else "ask_photo" if photos else "ask"
     answer, model = generate(
-        [prompt],
+        parts,
         AskReply,
-        feature="ask",
+        feature=feature,
         fast=True,
         user=user,
         timeout_ms=60_000,
@@ -306,12 +411,14 @@ def ask(user, messages: list[dict], *, language: str = "it", today: date | None 
     )
     if needs_estimate(answer):
         # Una stima di equivalenza: il modello che ragiona fa il conto giusto.
+        # Con un file resta la sua voce (serve un modello che senta o veda).
         answer, model = generate(
-            [prompt],
+            parts,
             AskReply,
-            feature="ask_estimate",
+            feature=feature if feature != "ask" else "ask_estimate",
             user=user,
             timeout_ms=60_000,
             temperature=0.2,
         )
-    return {"reply": answer.reply.strip()[:MAX_REPLY_CHARS], "model": model}
+    heard = " ".join(answer.heard.split())[:MAX_MESSAGE_CHARS] if audio else ""
+    return {"reply": answer.reply.strip()[:MAX_REPLY_CHARS], "heard": heard, "model": model}

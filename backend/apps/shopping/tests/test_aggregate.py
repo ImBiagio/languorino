@@ -1,4 +1,4 @@
-"""Lista della spesa: somme, unita', basilari, ricalcolo, API."""
+"""Il cibo del piano sommato per Scontrino: somme, unita', basilari, reparti."""
 
 from __future__ import annotations
 
@@ -11,10 +11,8 @@ from apps.plans.models import MealPlan, PlannedMeal
 from apps.recipes.models import Ingredient
 from apps.recipes.serializers import RecipeSerializer
 from apps.shopping.aggregate import build_items, convert, plan_meals, round_up
-from apps.shopping.models import ShoppingItem, ShoppingList
 
 pytestmark = pytest.mark.django_db
-SHOP = "/api/shopping"
 START = date.today()
 
 
@@ -149,137 +147,6 @@ def test_ordine_per_reparto(plan):
         "other",
     ]
     assert categories == sorted(categories, key=order.index)
-
-
-# --- API -------------------------------------------------------------------------------
-
-
-def _create(api, user, plan, days=3, **extra):
-    body = {
-        "plan": str(plan.id),
-        "date_from": START.isoformat(),
-        "date_to": (START + timedelta(days - 1)).isoformat(),
-        **extra,
-    }
-    response = api(user).post(SHOP, body, format="json")
-    assert response.status_code == 201, response.data
-    return response.data
-
-
-def test_lista_dal_piano(user, api, plan):
-    data = _create(api, user, plan)
-    assert data["title"].startswith("Spesa dal")
-    assert data["title"] == data["title"].lower().replace("spesa", "Spesa", 1)
-    assert any(item["label"] == "uova" and item["quantity"] == "12.00" for item in data["items"])
-    # Le voci "ce l'ho gia'" non contano tra quelle da comprare.
-    pantry = sum(1 for item in data["items"] if item["in_pantry"])
-    assert pantry >= 2
-    assert data["item_count"] == len(data["items"]) - pantry
-    assert data["checked_count"] == 0
-
-
-def test_intervallo_fuori_dal_piano(user, api, plan):
-    body = {
-        "plan": str(plan.id),
-        "date_from": (START - timedelta(10)).isoformat(),
-        "date_to": (START + timedelta(30)).isoformat(),
-    }
-    data = api(user).post(SHOP, body, format="json").data
-    # Ristretto ai giorni del piano.
-    assert (data["date_from"], data["date_to"]) == (
-        START.isoformat(),
-        (START + timedelta(6)).isoformat(),
-    )
-    bad = {
-        "plan": str(plan.id),
-        "date_from": (START + timedelta(5)).isoformat(),
-        "date_to": (START + timedelta(1)).isoformat(),
-    }
-    assert api(user).post(SHOP, bad, format="json").status_code == 400
-
-
-def test_lista_vuota_e_voce_a_mano(user, api):
-    data = api(user).post(SHOP, {}, format="json").data
-    assert (data["title"], data["items"]) == ("Spesa", [])
-    url = f"{SHOP}/{data['id']}/items"
-    item = api(user).post(url, {"label": " Detersivo piatti "}, format="json").data
-    assert (item["label"], item["category"], item["manual"]) == ("Detersivo piatti", "other", True)
-    # Un nome del catalogo prende il suo reparto.
-    milk = api(user).post(url, {"label": "latte", "quantity": "1", "unit": "l"}, format="json").data
-    assert milk["category"] == "dairy"
-    assert api(user).post(url, {"label": "  "}, format="json").status_code == 400
-
-
-def test_spuntare_e_modificare(user, api, plan):
-    data = _create(api, user, plan)
-    eggs = next(item for item in data["items"] if item["label"] == "uova")
-    url = f"{SHOP}/{data['id']}/items/{eggs['id']}"
-    checked = api(user).patch(url, {"checked": True}, format="json").data
-    assert (checked["checked"], checked["edited"]) == (True, False)
-    assert api(user).get(f"{SHOP}/{data['id']}").data["checked_count"] == 1
-    edited = api(user).patch(url, {"quantity": "10"}, format="json").data
-    assert edited["edited"] is True
-
-
-def test_ricalcolo_rispetta_le_mani(user, api, plan):
-    data = _create(api, user, plan)
-    list_id = data["id"]
-    by_label = {item["label"]: item for item in data["items"]}
-    # Spunto la pasta, correggo le uova a mano, aggiungo il pane.
-    api(user).patch(
-        f"{SHOP}/{list_id}/items/{by_label['pasta']['id']}", {"checked": True}, format="json"
-    )
-    api(user).patch(
-        f"{SHOP}/{list_id}/items/{by_label['uova']['id']}", {"quantity": "12"}, format="json"
-    )
-    api(user).post(f"{SHOP}/{list_id}/items", {"label": "pane"}, format="json")
-    # Il piano cambia: un pasto in piu' di carbonara il primo giorno.
-    meal = PlannedMeal.objects.get(plan=plan, date=START, slot="dinner")
-    meal.recipe = PlannedMeal.objects.get(plan=plan, date=START, slot="lunch").recipe
-    meal.save()
-    regenerated = api(user).post(f"{SHOP}/{list_id}/regenerate").data
-    items = {item["label"]: item for item in regenerated["items"]}
-    assert items["pasta"]["checked"] is True  # la spunta resta
-    assert items["pasta"]["quantity"] == "540.00"  # ricalcolata
-    assert items["uova"]["quantity"] == "12.00"  # modificata a mano: non si tocca
-    assert sum(1 for item in regenerated["items"] if item["label"] == "uova") == 1
-    assert "pane" in items
-
-
-def test_rinominare_e_eliminare(user, api, plan):
-    data = _create(api, user, plan)
-    url = f"{SHOP}/{data['id']}"
-    assert (
-        api(user)
-        .patch(url, {"title": "Spesa Esselunga", "status": "done"}, format="json")
-        .data["status"]
-        == "done"
-    )
-    assert [item["id"] for item in api(user).get(f"{SHOP}?status=done").data] == [data["id"]]
-    assert api(user).delete(url).status_code == 204
-    assert not ShoppingList.all_objects.exists()
-    assert not ShoppingItem.objects.exists()
-
-
-def test_liste_degli_altri(user, other_user, api, plan):
-    data = _create(api, user, plan)
-    item = data["items"][0]
-    assert api(other_user).get(SHOP).data == []
-    assert api(other_user).get(f"{SHOP}/{data['id']}").status_code == 404
-    assert (
-        api(other_user)
-        .patch(f"{SHOP}/{data['id']}/items/{item['id']}", {"checked": True}, format="json")
-        .status_code
-        == 404
-    )
-    assert (
-        api(other_user)
-        .post(f"{SHOP}/{data['id']}/items", {"label": "x"}, format="json")
-        .status_code
-        == 404
-    )
-    other = {"plan": str(plan.id)}
-    assert api(other_user).post(SHOP, other, format="json").status_code == 400
 
 
 def test_spesa_dagli_alimenti_del_piano(user):

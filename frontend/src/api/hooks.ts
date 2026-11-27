@@ -43,13 +43,7 @@ import type {
   Visibility,
   PlanShares,
   SharedPlan,
-  RecurringItem,
-  RecurringPayload,
-  RecurringSuggestions,
   ScontrinoPush,
-  ShoppingItem,
-  ShoppingList,
-  ShoppingListDetail,
   Tag,
   UUID,
 } from '../lib/types'
@@ -73,10 +67,6 @@ export const keys = {
   plan: (id: UUID) => ['plans', 'detail', id] as const,
   currentPlan: ['plans', 'current'] as const,
   mealSwaps: (planId: UUID, mealId: number) => ['plans', 'swaps', planId, mealId] as const,
-  shoppingLists: ['shopping'] as const,
-  shoppingList: (id: UUID) => ['shopping', 'detail', id] as const,
-  recurring: ['shopping-recurring'] as const,
-  recurringSuggestions: ['shopping-recurring', 'suggestions'] as const,
   nutritionistPlans: ['nutritionist-plans'] as const,
   nutritionistPlan: (id: UUID) => ['nutritionist-plans', 'detail', id] as const,
 }
@@ -604,6 +594,13 @@ export function useSendPlanToScontrino() {
   })
 }
 
+/** Accende, cambia o spegne la ripetizione del piano (ADR 0029). */
+export function useRepeatPlan() {
+  return usePlanMutation(({ id, weeks }: { id: UUID; weeks: number | null }) =>
+    api.patch<MealPlanDetail>(`/api/plans/${id}`, { repeat_weeks: weeks }),
+  )
+}
+
 export function useDeletePlan() {
   const client = useQueryClient()
   return useMutation({
@@ -647,189 +644,6 @@ export function useUpdateMeal(planId: UUID) {
       }
       void client.invalidateQueries({ queryKey: keys.currentPlan })
     },
-  })
-}
-
-/* ------------------------------------------------------------------ spesa -- */
-
-export function useShoppingLists() {
-  return useQuery({
-    queryKey: keys.shoppingLists,
-    queryFn: () => api.get<ShoppingList[]>('/api/shopping'),
-  })
-}
-
-export function useShoppingList(id: UUID | undefined) {
-  return useQuery({
-    queryKey: keys.shoppingList(id!),
-    queryFn: () => api.get<ShoppingListDetail>(`/api/shopping/${id}`),
-    enabled: Boolean(id),
-    // La spesa si fa anche in due (ADR 0025): una lista aperta si riallinea da
-    // sola, così le spunte dell'altro arrivano senza ricaricare.
-    refetchInterval: (query) => (query.state.data?.status === 'open' ? 15_000 : false),
-  })
-}
-
-function useListMutation<T>(fn: (arg: T) => Promise<ShoppingListDetail>) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (list) => {
-      client.setQueryData(keys.shoppingList(list.id), list)
-      void client.invalidateQueries({ queryKey: keys.shoppingLists, exact: true })
-    },
-  })
-}
-
-export function useCreateShoppingList() {
-  return useListMutation(
-    (body: {
-      plan?: UUID
-      date_from?: string
-      date_to?: string
-      title?: string
-      include_recurring?: boolean
-    }) => api.post<ShoppingListDetail>('/api/shopping', body),
-  )
-}
-
-export function useRegenerateShoppingList() {
-  return useListMutation((id: UUID) =>
-    api.post<ShoppingListDetail>(`/api/shopping/${id}/regenerate`),
-  )
-}
-
-export function useUpdateShoppingList() {
-  return useListMutation(
-    ({
-      id,
-      ...body
-    }: {
-      id: UUID
-      title?: string
-      status?: 'open' | 'done'
-      include_recurring?: boolean
-    }) => api.patch<ShoppingListDetail>(`/api/shopping/${id}`, body),
-  )
-}
-
-export function useDeleteShoppingList() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (id: UUID) => api.delete<void>(`/api/shopping/${id}`),
-    onSuccess: (_data, id) => {
-      client.removeQueries({ queryKey: keys.shoppingList(id) })
-      dropFromList(client, keys.shoppingLists, id)
-      void client.invalidateQueries({ queryKey: keys.shoppingLists, exact: true })
-    },
-  })
-}
-
-/* ------------------------------------------------- ricorrenti della spesa -- */
-
-export function useRecurringItems() {
-  return useQuery({
-    queryKey: keys.recurring,
-    queryFn: () => api.get<RecurringItem[]>('/api/shopping/recurring'),
-  })
-}
-
-export function useRecurringSuggestions() {
-  return useQuery({
-    queryKey: keys.recurringSuggestions,
-    queryFn: () => api.get<RecurringSuggestions>('/api/shopping/recurring/suggestions'),
-  })
-}
-
-/** Dopo ogni cambio: ricorrenti e suggerimenti ("gia' aggiunto") di nuovo. */
-function useRecurringMutation<T, R>(fn: (arg: T) => Promise<R>) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.recurring }),
-  })
-}
-
-export function useAddRecurringItems() {
-  return useRecurringMutation((rows: Partial<RecurringPayload>[]) =>
-    api.post<RecurringItem[]>('/api/shopping/recurring', rows),
-  )
-}
-
-export function useUpdateRecurringItem() {
-  return useRecurringMutation(({ id, ...body }: { id: number } & Partial<RecurringPayload>) =>
-    api.patch<RecurringItem>(`/api/shopping/recurring/${id}`, body),
-  )
-}
-
-export function useDeleteRecurringItem() {
-  return useRecurringMutation((id: number) => api.delete<void>(`/api/shopping/recurring/${id}`))
-}
-
-/** Aggiorna una voce nella cache della lista (e i contatori). */
-function patchItem(
-  list: ShoppingListDetail | undefined,
-  id: number,
-  change: (item: ShoppingItem) => ShoppingItem | null,
-): ShoppingListDetail | undefined {
-  if (!list) return list
-  const items = list.items.flatMap((item) => {
-    if (item.id !== id) return [item]
-    const next = change(item)
-    return next ? [next] : []
-  })
-  const toBuy = items.filter((item) => !item.in_pantry)
-  return {
-    ...list,
-    items,
-    item_count: toBuy.length,
-    checked_count: toBuy.filter((item) => item.checked).length,
-  }
-}
-
-export function useAddShoppingItem(listId: UUID) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: { label: string; quantity?: string | null; unit?: string }) =>
-      api.post<ShoppingItem>(`/api/shopping/${listId}/items`, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.shoppingList(listId) }),
-  })
-}
-
-/**
- * Spuntare deve essere istantaneo anche con il telefono in un angolo del
- * supermercato: la cache cambia subito e torna indietro se la richiesta fallisce.
- */
-export function useUpdateShoppingItem(listId: UUID) {
-  const client = useQueryClient()
-  const key = keys.shoppingList(listId)
-  return useMutation({
-    mutationFn: ({ id, ...body }: { id: number } & Partial<ShoppingItem>) =>
-      api.patch<ShoppingItem>(`/api/shopping/${listId}/items/${id}`, body),
-    onMutate: async ({ id, ...body }) => {
-      await client.cancelQueries({ queryKey: key })
-      const before = client.getQueryData<ShoppingListDetail>(key)
-      client.setQueryData<ShoppingListDetail>(key, (list) =>
-        patchItem(list, id, (item) => ({ ...item, ...body })),
-      )
-      return { before }
-    },
-    onError: (_error, _vars, context) => {
-      if (context?.before) client.setQueryData(key, context.before)
-    },
-    onSuccess: (item) => {
-      client.setQueryData<ShoppingListDetail>(key, (list) => patchItem(list, item.id, () => item))
-    },
-  })
-}
-
-export function useDeleteShoppingItem(listId: UUID) {
-  const client = useQueryClient()
-  const key = keys.shoppingList(listId)
-  return useMutation({
-    mutationFn: (id: number) => api.delete<void>(`/api/shopping/${listId}/items/${id}`),
-    onSuccess: (_data, id) =>
-      client.setQueryData<ShoppingListDetail>(key, (list) => patchItem(list, id, () => null)),
   })
 }
 
@@ -1108,12 +922,36 @@ export function useInterviewTurn() {
   })
 }
 
-/** Una domanda alla chat su profilo e piano (ADR 0016): risponde con un job. */
+/** Una domanda alla chat su profilo e piano (ADR 0016, 0027): la
+ * conversazione e, se ci sono, la registrazione o la foto dell'ultima domanda.
+ * Risponde con un job. */
 export function useAsk() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (messages: InterviewMessage[]) => api.post<Job>('/api/ask', { messages }),
+    mutationFn: ({
+      messages,
+      audio,
+      photo,
+    }: {
+      messages: InterviewMessage[]
+      audio?: File
+      photo?: File
+    }) => {
+      if (!audio && !photo) return api.post<Job>('/api/ask', { messages })
+      const form = new FormData()
+      form.append('messages', JSON.stringify(messages))
+      if (audio) form.append('audio', audio)
+      if (photo) form.append('photo', photo)
+      return api.post<Job>('/api/ask', form)
+    },
     onSuccess: (job) => client.setQueryData(keys.job(job.id), job),
+  })
+}
+
+/** Apre la conversazione dal vivo con la chat (voce e fotocamera): token monouso. */
+export function useStartAskLive() {
+  return useMutation({
+    mutationFn: () => api.post<{ token: string; model: string }>('/api/ask/live'),
   })
 }
 

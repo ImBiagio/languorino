@@ -1,5 +1,7 @@
 # 0008 — Lista della spesa calcolata nel codice dal piano
 
+> **Superata** dall'[ADR 0028](0028-spesa-solo-su-scontrino.md): la spesa si fa solo su Scontrino.
+
 La spesa (`apps/shopping`) è tutta codice, senza LLM: per i pasti del piano in
 un intervallo di giorni si prendono gli ingredienti delle ricette, scalati alle
 porzioni del pasto, e si sommano per ingrediente nell'unità di default del
