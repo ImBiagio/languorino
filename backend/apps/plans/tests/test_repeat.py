@@ -13,7 +13,11 @@ from apps.profiles.models import Profile
 
 pytestmark = pytest.mark.django_db
 START = date(2026, 11, 16)
-SETTINGS = {"slots": ["lunch", "dinner"], "servings": 2, "nutritionist_plan": "00000000-0000-0000-0000-000000000001"}
+SETTINGS = {
+    "slots": ["lunch", "dinner"],
+    "servings": 2,
+    "nutritionist_plan": "00000000-0000-0000-0000-000000000001",
+}
 
 
 @pytest.fixture
