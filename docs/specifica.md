@@ -119,11 +119,27 @@ ricettario o con una ricetta nuova ispirata a quegli ingredienti (salvabile).
 
 ## 5. Spesa
 
-- Una lista della spesa normale, con le voci da spuntare.
-- **Generata dal piano**: si sceglie il periodo (es. i 7 giorni del piano) e
-  l'app calcola le quantità esatte che servono, sommando gli ingredienti.
-- **Invia a Spesino**: in futuro la lista passa a Spesino, un'app separata
-  solo per la spesa.
+- La spesa si fa su **Scontrino**, l'app della suite per la spesa di casa
+  (cibo e cose per la casa nella stessa lista). Languorino non ha più liste
+  sue (ADR 0028).
+- **Manda a Scontrino**: l'app calcola le quantità esatte del piano, sommando
+  gli alimenti di tutti i giorni, e le mette nella lista di casa; quando
+  cambiano i pasti la lista si aggiorna da sola.
+- **Da solo**: si sceglie quanti giorni prima che il piano cominci mandarlo
+  (1, 2, 3, 5 o 7), e non ci si pensa più.
+
+## 5.1 Piani ricorrenti
+
+Un piano si può ripetere ogni 1–8 settimane: qualche giorno prima l'app ne
+prepara uno nuovo con le stesse scelte (pasti, porzioni, meal prep, piano
+alimentare), che diventa quello in uso quando comincia (ADR 0029).
+
+## 5.2 Chiedi a Languorino
+
+La chat sul proprio piano risponde scrivendo, a voce, con una foto (un piatto,
+un'etichetta, un menu) o dal vivo, parlando e mostrando con la fotocamera.
+Come risponde lo si sceglie: solo con il piano o anche fuori (ristorante,
+cibi che non ci sono), se dire quando si sgarra, tono e lunghezza (ADR 0027).
 
 Le **scadenze** dei prodotti sono state scartate per ora: costringerebbero a
 inserire ogni prodotto con la data. Basta che il piano faccia consumare prima i
@@ -155,7 +171,7 @@ cibi freschi.
 2. **Ricettario**: modello della ricetta, CRUD, tag, ricerca.
 3. **Import delle ricette**: foto/PDF con OCR + LLM e revisione.
 4. **Piano alimentare**: generazione con durata, tag, meal prep e le due viste.
-5. **Spesa**: lista con spunte e generazione dal piano.
+5. **Spesa**: lista con spunte e generazione dal piano (oggi su Scontrino, ADR 0028).
 6. **Cosa cuciniamo oggi**: da testo e da foto del frigo.
 7. **Piano del nutrizionista**: import del PDF.
 8. **Immagini generate** e **condivisione** delle ricette.

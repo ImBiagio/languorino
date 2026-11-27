@@ -239,6 +239,16 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.recipes.tasks.resume_stalled_books",
         "schedule": crontab(minute="*/10"),
     },
+    # Piani ricorrenti (ADR 0029): genera i prossimi, attiva quelli di oggi.
+    "repeat-plans": {
+        "task": "apps.plans.tasks.repeat_plans",
+        "schedule": crontab(minute=5),
+    },
+    # Il cibo del piano a Scontrino da solo, qualche giorno prima (ADR 0028).
+    "auto-send-to-scontrino": {
+        "task": "apps.shopping.tasks.auto_send_plans",
+        "schedule": crontab(minute=35),
+    },
     "resume-stalled-plans": {
         "task": "apps.plans.tasks.resume_stalled_plans",
         "schedule": crontab(minute="*/10"),

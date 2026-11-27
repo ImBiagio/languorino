@@ -133,6 +133,7 @@ def test_prompt_con_profilo_senza_nome(user, plan, gemini):
     result = ask(user, [{"role": "user", "text": "Quanta pasta tra pranzo e cena?"}])
     assert result == {
         "reply": "80 g a pranzo + 70 g a cena = 150 g di pasta.",
+        "heard": "",
         "model": "finto",
     }
     prompt = gemini["prompts"][0]
@@ -153,7 +154,7 @@ def test_api_crea_il_job(user, api, plan, gemini, django_capture_on_commit_callb
     assert response.status_code == 202, response.data
     job = Job.objects.get(id=response.data["id"])
     assert (job.kind, job.status) == ("ask", "ready"), job.error
-    assert job.result == {"reply": "80 g a pranzo + 70 g a cena = 150 g di pasta."}
+    assert job.result == {"reply": "80 g a pranzo + 70 g a cena = 150 g di pasta.", "heard": ""}
     assert job.model == "finto"
 
 
@@ -276,7 +277,11 @@ def test_stime_al_modello_principale(user, plan, monkeypatch):
 
     monkeypatch.setattr("apps.plans.ask.generate", fake)
     result = ask(user, [{"role": "user", "text": "Ho gli gnocchi, quanti?"}], today=TODAY)
-    assert result == {"reply": "A pranzo 170 g di gnocchi. È una mia stima.", "model": "principale"}
+    assert result == {
+        "reply": "A pranzo 170 g di gnocchi. È una mia stima.",
+        "heard": "",
+        "model": "principale",
+    }
     assert calls[0]["fast"] is True and not calls[1].get("fast")
     assert calls[1]["feature"] == "ask_estimate"
 
@@ -287,3 +292,163 @@ def test_senza_stima_resta_il_veloce(user, plan, gemini):
     assert len(gemini["prompts"]) == 1
     prompt = gemini["prompts"][0]
     assert "CATEGORICO" in prompt and "non del nutrizionista" in prompt
+
+
+# --- impostazioni, voce, foto e dal vivo (ADR 0027) ------------------------------------
+
+
+WAV = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 64
+
+
+def _png() -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), "orange").save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_impostazioni_di_default_e_flessibile(user, plan, gemini):
+    ask(user, [{"role": "user", "text": "Posso mangiare una pizza?"}], today=TODAY)
+    prompt = gemini["prompts"][-1]
+    # Di default: solo il piano, e dice degli sgarri.
+    assert "Rispondi SOLO con i dati" in prompt
+    assert "SGARRI" in prompt
+    Profile.objects.create(
+        user=user,
+        ask_settings={"mode": "flexible", "warn_off_plan": False, "tone": "direct"},
+    )
+    ask(user, [{"role": "user", "text": "Posso mangiare una pizza?"}], today=TODAY)
+    prompt = gemini["prompts"][-1]
+    assert "FLESSIBILE" in prompt and "Rispondi SOLO" not in prompt
+    assert "SGARRI" not in prompt and "Non commentare" in prompt
+    assert "asciutto" in prompt
+
+
+def test_con_gli_sgarri_ci_sono_i_giorni_passati(user, plan):
+    from apps.plans.ask import DAYS_BEFORE_WITH_WARNINGS, context
+
+    settings = {"mode": "plan", "warn_off_plan": True, "tone": "friendly", "length": "short"}
+    text = context(user, TODAY, settings)["plan"]
+    start = max(TODAY - timedelta(days=DAYS_BEFORE_WITH_WARNINGS), plan.start_date)
+    assert start.isoformat() in text
+
+
+def test_profilo_salva_le_impostazioni_a_pezzi(user, api):
+    response = api(user).patch(
+        "/api/profile", {"ask_settings": {"mode": "flexible"}}, format="json"
+    )
+    assert response.status_code == 200, response.data
+    assert response.data["ask_settings"]["mode"] == "flexible"
+    response = api(user).patch("/api/profile", {"ask_settings": {"tone": "direct"}}, format="json")
+    settings = response.data["ask_settings"]
+    assert (settings["mode"], settings["tone"], settings["warn_off_plan"]) == (
+        "flexible",
+        "direct",
+        True,
+    )
+    bad = api(user).patch("/api/profile", {"ask_settings": {"mode": "boh"}}, format="json")
+    assert bad.status_code == 400
+
+
+def test_domanda_a_voce_e_con_foto(user, plan, monkeypatch):
+    calls = []
+
+    def fake(contents, schema, **kwargs):
+        calls.append((contents, kwargs))
+        return AskReply(reply="Sei nel piano.", heard=" Posso   mangiare questo? "), "finto"
+
+    monkeypatch.setattr("apps.plans.ask.generate", fake)
+    result = ask(
+        user,
+        [{"role": "user", "text": ""}],
+        today=TODAY,
+        audio=[(WAV, "audio/wav")],
+        photos=[(b"jpeg", "image/jpeg")],
+    )
+    assert result["heard"] == "Posso mangiare questo?"
+    contents, kwargs = calls[0]
+    assert kwargs["feature"] == "ask_audio"
+    assert len(contents) == 3
+    assert "registrazione allegata" in contents[0] and "foto" in contents[0]
+
+
+def test_api_con_voce_e_foto(user, api, plan, monkeypatch, django_capture_on_commit_callbacks):
+    import json
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    seen = {}
+
+    def fake(contents, schema, **kwargs):
+        seen["feature"] = kwargs["feature"]
+        seen["files"] = len(contents) - 1
+        return AskReply(reply="Ci sta.", heard="Posso mangiarlo?"), "finto"
+
+    monkeypatch.setattr("apps.plans.ask.generate", fake)
+    body = {
+        "messages": json.dumps([{"role": "user", "text": ""}]),
+        "audio": SimpleUploadedFile("voce.wav", WAV, content_type="audio/wav"),
+        "photo": SimpleUploadedFile("piatto.png", _png(), content_type="image/png"),
+    }
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api(user).post(URL, body, format="multipart")
+    assert response.status_code == 202, response.data
+    job = Job.objects.get(id=response.data["id"])
+    assert job.status == "ready", job.error
+    assert job.result == {"reply": "Ci sta.", "heard": "Posso mangiarlo?"}
+    assert seen == {"feature": "ask_audio", "files": 2}
+    # Voce e foto non restano sul disco.
+    assert not job.files.exists()
+
+
+def test_api_solo_foto(user, api, plan, monkeypatch, django_capture_on_commit_callbacks):
+    import json
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    seen = {}
+
+    def fake(contents, schema, **kwargs):
+        seen["feature"] = kwargs["feature"]
+        return AskReply(reply="Una pizza margherita."), "finto"
+
+    monkeypatch.setattr("apps.plans.ask.generate", fake)
+    body = {
+        "messages": json.dumps([{"role": "user", "text": "Posso?"}]),
+        "photo": SimpleUploadedFile("piatto.png", _png(), content_type="image/png"),
+    }
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api(user).post(URL, body, format="multipart")
+    assert response.status_code == 202, response.data
+    assert seen["feature"] == "ask_photo"
+    bad = {
+        "messages": json.dumps([{"role": "user", "text": "Posso?"}]),
+        "photo": SimpleUploadedFile("x.txt", b"ciao", content_type="text/plain"),
+    }
+    assert api(user).post(URL, bad, format="multipart").status_code == 400
+
+
+def test_dal_vivo_istruzioni_e_token(user, api, plan, monkeypatch):
+    from apps.plans.ask_live import session_config
+
+    Profile.objects.create(user=user, first_name="Giulia", ask_settings={"mode": "flexible"})
+    config = session_config(user, "it", today=TODAY)
+    instructions = config["system_instruction"]
+    assert "Pasta al pesto" in instructions and "Giulia" not in instructions
+    assert "FLESSIBILE" in instructions and "fotocamera" in instructions
+    assert config["context_window_compression"] == {"sliding_window": {}}
+    seen = {}
+
+    def fake(feature, config, *, user=None):
+        seen["feature"] = feature
+        return {"token": "auth_tokens/finto", "model": "gemini-live"}
+
+    monkeypatch.setattr("apps.ai.client.live_token", fake)
+    with override_settings(CORNHUB_APP_TOKEN="token-test"):
+        response = api(user).post("/api/ask/live")
+    assert response.status_code == 200, response.data
+    assert response.data == {"token": "auth_tokens/finto", "model": "gemini-live"}
+    assert seen["feature"] == "ask_live"

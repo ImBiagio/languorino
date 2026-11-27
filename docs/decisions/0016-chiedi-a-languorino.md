@@ -67,3 +67,6 @@ soprattutto per le quantità, quindi:
 **Quando rivederla:** se servono domande su tutto il piano o sulla spesa
 (allargare il contesto o passare agli strumenti), o se la chat deve poter
 cambiare qualcosa (allora proposte da confermare, come nell'intervista).
+
+> Impostazioni di risposta, voce, foto e conversazione dal vivo con la
+> fotocamera: [ADR 0027](0027-chiedi-flessibile-voce-foto-dal-vivo.md).

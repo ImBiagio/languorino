@@ -1152,3 +1152,13 @@ def test_piano_cancellato_durante_la_generazione(
     assert not MealPlan.all_objects.exists()
     assert "cancellato durante la generazione" in caplog.text
     assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
+def test_nuovo_piano_ricorrente(user, api, cookbook, gemini, django_capture_on_commit_callbacks):
+    gemini["pick"] = lambda c, slot, day, wait: c["Frittata"]
+    response = _create(api, user, django_capture_on_commit_callbacks, repeat_weeks=1)
+    assert response.status_code == 202, response.data
+    assert MealPlan.objects.get().repeat_weeks == 1
+    with override_settings(CORNHUB_APP_TOKEN="token-test"):
+        too_often = api(user).post(PLANS, _settings(days=14, repeat_weeks=1), format="json")
+    assert too_often.status_code == 400

@@ -67,6 +67,7 @@ function NewPlanForm({ profile }: { profile: Profile }) {
     exclude_tags: [],
     goal_note: '',
     nutritionist_plan: '',
+    repeat_weeks: null,
   }))
   const set = (changes: Partial<PlanPayload>) => setPlan((current) => ({ ...current, ...changes }))
   // Seguire il piano alimentare non tocca i pasti scelti: le sue regole
@@ -143,9 +144,53 @@ function NewPlanForm({ profile }: { profile: Profile }) {
                 key={days}
                 label={interpolate(ngettext('%s settimana', '%s settimane', days / 7), [days / 7])}
                 selected={plan.days === days}
-                onClick={() => set({ days })}
+                onClick={() =>
+                  // Due piani della stessa fila non si accavallano.
+                  set({
+                    days,
+                    repeat_weeks:
+                      plan.repeat_weeks && plan.repeat_weeks * 7 < days
+                        ? days / 7
+                        : plan.repeat_weeks,
+                  })
+                }
               />
             ))}
+          </div>
+          <div className="grid gap-2">
+            <span className="flex items-center gap-2 text-body-large">
+              <Icon name="event_repeat" size={20} className="text-on-surface-variant" />
+              {gettext('Ripeti')}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Chip
+                label={gettext('Una volta sola')}
+                selected={!plan.repeat_weeks}
+                onClick={() => set({ repeat_weeks: null })}
+              />
+              {[1, 2, 3, 4]
+                .filter((weeks) => weeks * 7 >= plan.days)
+                .map((weeks) => (
+                  <Chip
+                    key={weeks}
+                    label={interpolate(ngettext('Ogni settimana', 'Ogni %s settimane', weeks), [
+                      weeks,
+                    ])}
+                    selected={plan.repeat_weeks === weeks}
+                    onClick={() => set({ repeat_weeks: weeks })}
+                  />
+                ))}
+            </div>
+            {plan.repeat_weeks ? (
+              <p className="text-body-small text-on-surface-variant">
+                {gettext(
+                  'Qualche giorno prima te ne preparo uno nuovo con le stesse scelte; quando comincia diventa quello in uso.',
+                )}
+              </p>
+            ) : null}
+            {errors.repeat_weeks && (
+              <p className="text-body-small text-error">{errors.repeat_weeks}</p>
+            )}
           </div>
         </Card>
 

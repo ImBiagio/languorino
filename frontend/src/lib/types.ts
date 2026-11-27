@@ -118,8 +118,22 @@ export interface Profile {
   followed_by_nutritionist: boolean | null
   meal_slots: MealSlot[]
   household_size: number
+  /** Come risponde "Chiedi a Languorino" (ADR 0027). */
+  ask_settings: AskSettings
+  /** Manda il piano a Scontrino da solo tanti giorni prima (ADR 0028); null = solo a mano. */
+  scontrino_auto_days: number | null
   onboarding_completed: boolean
   preferences: FoodPreference[]
+}
+
+export interface AskSettings {
+  /** plan: solo il piano; flexible: anche fuori dal piano, con sostituzioni stimate. */
+  mode: 'plan' | 'flexible'
+  /** Dice quando quello che racconti esce dal piano. */
+  warn_off_plan: boolean
+  tone: 'friendly' | 'direct'
+  length: 'short' | 'detailed'
+  read_aloud: boolean
 }
 
 /** I campi che si salvano con PATCH /api/profile (le preferenze hanno la loro API). */
@@ -504,6 +518,8 @@ export interface PlanPayload {
   goal_note: string
   /** Il piano alimentare da seguire (del nutrizionista o dalle linee guida). */
   nutritionist_plan: UUID
+  /** Piano ricorrente (ADR 0029): ogni quante settimane ne nasce uno uguale. */
+  repeat_weeks?: number | null
 }
 
 export interface PlannedMeal {
@@ -585,11 +601,26 @@ export interface MealPlan {
   finished_at: string | null
   /** Il cibo del piano nella lista di casa su Scontrino (ADR 0026). */
   scontrino: PlanScontrino
+  /** Piano ricorrente (ADR 0029). */
+  repeat: PlanRepeat
+}
+
+export interface PlanRepeat {
+  /** Ogni quante settimane ne nasce uno uguale; null = non si ripete. */
+  weeks: number | null
+  /** Quando comincia il prossimo (se si ripete). */
+  next_start: string | null
+  /** Il piano gia' nato da questo. */
+  next_plan: { id: UUID; start_date: string } | null
+  /** Il piano da cui e' nato questo. */
+  from_plan: UUID | null
 }
 
 export interface PlanScontrino {
   enabled: boolean
   app_url: string
+  /** Invio automatico: quanti giorni prima che il piano cominci (null = spento). */
+  auto_days: number | null
   /** Ultimo invio: da allora ogni cambio di pasti si rimanda da solo. */
   sent_at: string | null
   list_title: string
@@ -620,75 +651,6 @@ export interface PlanShares {
 export interface SharedPlan {
   owner: { id: UUID; name: string }
   plan: MealPlanDetail | null
-}
-
-/* ------------------------------------------------------------------ spesa -- */
-
-export interface ShoppingItem {
-  id: number
-  label: string
-  /** Decimale serializzato; `null` per "q.b." o voci a mano senza quantita'. */
-  quantity: string | null
-  unit: Unit | ''
-  category: Category
-  checked: boolean
-  /** "Ce l'ho gia'": non va comprato. */
-  in_pantry: boolean
-  manual: boolean
-  edited: boolean
-  /** Da quali pasti viene; `recurring` per i ricorrenti (senza giorno). */
-  sources: { date: string | null; slot: MealSlot | ''; recipe: string; recurring?: boolean }[]
-}
-
-export interface ShoppingList {
-  id: UUID
-  title: string
-  plan: UUID | null
-  date_from: string | null
-  date_to: string | null
-  status: 'open' | 'done'
-  /** Aggiunge i ricorrenti attivi per i giorni della lista. */
-  include_recurring: boolean
-  /** Chi ha fatto la lista, se è di chi mi fa vedere il piano (ADR 0025); null = mia. */
-  shared_by: string | null
-  /** Voci da comprare (senza quelle "ce l'ho gia'"). */
-  item_count: number
-  checked_count: number
-  created_at: string
-}
-
-export interface ShoppingListDetail extends ShoppingList {
-  items: ShoppingItem[]
-}
-
-/** Una cosa che si compra sempre (ADR 0024): quantita' per volta, per la casa. */
-export interface RecurringItem {
-  id: number
-  label: string
-  quantity: string | null
-  unit: Unit | ''
-  times_per_week: number
-  slot: MealSlot | ''
-  active: boolean
-}
-
-export type RecurringPayload = Omit<RecurringItem, 'id'>
-
-/** Un ricorrente proposto dal piano alimentare (colazione, merende...). */
-export interface RecurringSuggestion extends Omit<RecurringItem, 'id' | 'active' | 'slot'> {
-  key: string
-  slot: MealSlot
-  /** L'opzione del piano da cui viene. */
-  option: string
-  /** C'e' gia' fra i ricorrenti. */
-  saved: boolean
-  /** Il ricorrente gia' salvato con questo nome, per toglierlo da qui. */
-  saved_id: number | null
-}
-
-export interface RecurringSuggestions {
-  plan: { id: UUID; title: string } | null
-  items: RecurringSuggestion[]
 }
 
 /* -------------------------------------------------------- cosa cucino oggi -- */

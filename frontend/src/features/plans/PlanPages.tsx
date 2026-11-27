@@ -56,7 +56,7 @@ import type {
 } from '../../lib/types'
 import { MEAL_OPTIONS } from '../profile/options'
 import { formatMinutes, formatQuantity, unitLabel } from '../recipes/options'
-import { MakeShoppingDialog } from '../shopping/ShoppingPages'
+import { RepeatDialog, ScontrinoDialog, repeatLabel } from './PlanDialogs'
 import { GuidelinesButton } from './NutritionistPages'
 import { SharePlanDialog, SharedWithMe } from './SharedPlanPages'
 import {
@@ -222,7 +222,9 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
   })
   const [view, setView] = useState<'eat' | 'cook'>('eat')
   const [shopping, setShopping] = useState(false)
+  const [repeating, setRepeating] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const repeated = repeatLabel(plan)
   const today = todayIso()
   const days = useMemo(
     () => Array.from({ length: plan.days }, (_, offset) => addDays(plan.start_date, offset)),
@@ -278,16 +280,35 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
                   plan.settings.servings,
                 ])}
               </span>
+              {repeated && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+                  onClick={() => setRepeating(true)}
+                >
+                  <Icon name="event_repeat" size={16} />
+                  {repeated}
+                </button>
+              )}
             </p>
           </div>
           <div className="flex gap-1">
             {(plan.status === 'active' || plan.status === 'draft') && (
               <IconButton
-                icon="shopping_cart"
+                icon="receipt_long"
                 size="md"
                 inheritColor
-                label={gettext('Fai la spesa')}
+                label={gettext('Manda a Scontrino')}
                 onClick={() => setShopping(true)}
+              />
+            )}
+            {(plan.status === 'active' || plan.status === 'draft') && (
+              <IconButton
+                icon="event_repeat"
+                size="md"
+                inheritColor
+                label={gettext('Ripeti il piano')}
+                onClick={() => setRepeating(true)}
               />
             )}
             <IconButton
@@ -329,7 +350,8 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
       </header>
 
       <ErrorBanner error={mutationError} />
-      {shopping && <MakeShoppingDialog plan={plan} onClose={() => setShopping(false)} />}
+      {shopping && <ScontrinoDialog plan={plan} onClose={() => setShopping(false)} />}
+      {repeating && <RepeatDialog plan={plan} onClose={() => setRepeating(false)} />}
       <SharePlanDialog open={sharing} onClose={() => setSharing(false)} />
 
       {plan.status === 'generating' && <Generating plan={plan} />}

@@ -49,3 +49,6 @@ riferimento per lista e la pulizia di quelle vecchie.
 **Quando rivederla:** quando le liste di Languorino si migrano a Scontrino
 (allora la sezione Spesa rimanda lì e i ricorrenti di qui spariscono), o se
 serve mandare solo una parte del piano.
+
+> Le liste di Languorino sono state tolte e l'invio può partire da solo
+> prima del piano: [ADR 0028](0028-spesa-solo-su-scontrino.md).

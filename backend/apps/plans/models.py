@@ -58,6 +58,14 @@ class MealPlan(BaseModel):
     # un deploy) inserisce piani senza conoscere queste colonne.
     scontrino_list_title = models.CharField(max_length=120, blank=True, db_default="")
     scontrino_list_url = models.URLField(max_length=300, blank=True, db_default="")
+    # Piano ricorrente (ADR 0029): ogni ``repeat_weeks`` settimane dall'inizio
+    # ne nasce uno nuovo con le stesse scelte. L'impostazione passa al piano
+    # nuovo (qui torna vuota): la ripetizione la porta sempre l'ultimo.
+    repeat_weeks = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Il piano da cui e' nato per ripetizione: si attiva da solo quando comincia.
+    repeat_from = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="repeats"
+    )
 
     class Meta:
         ordering = ["-start_date", "-created_at"]
@@ -68,6 +76,10 @@ class MealPlan(BaseModel):
     @property
     def weeks_total(self) -> int:
         return (self.days + 6) // 7
+
+    @property
+    def end_date(self) -> date:
+        return self.start_date + timedelta(days=self.days - 1)
 
 
 def current_plan(owner, today: date | None = None) -> MealPlan | None:

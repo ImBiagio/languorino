@@ -123,3 +123,65 @@ def test_eliminato_il_piano_esce_da_scontrino(
     assert method == "DELETE"
     assert url == f"http://scontrino-backend:8000/api/suite/food/plan:{plan.id}"
     assert [call[0] for call in calls] == ["PUT", "DELETE"]
+
+
+# --- invio automatico (ADR 0028) ---------------------------------------------------------
+
+
+def test_invio_automatico_qualche_giorno_prima(user, plan, calls):
+    from apps.profiles.models import Profile
+    from apps.shopping.tasks import auto_send_due
+
+    # Spento: niente.
+    assert auto_send_due(START - timedelta(days=2)) == 0
+    Profile.objects.create(user=user, scontrino_auto_days=2)
+    # Troppo presto.
+    assert auto_send_due(START - timedelta(days=3)) == 0
+    assert auto_send_due(START - timedelta(days=2)) == 1
+    plan.refresh_from_db()
+    assert plan.scontrino_sent_at is not None
+    # Gia' mandato: i cambi poi li rimanda ``schedule_push``.
+    assert auto_send_due(START - timedelta(days=1)) == 0
+    assert len(calls) == 1
+
+
+def test_invio_automatico_solo_piani_attivi_o_ripetuti(user, plan, calls):
+    from apps.profiles.models import Profile
+    from apps.shopping.tasks import auto_send_due
+
+    Profile.objects.create(user=user, scontrino_auto_days=3)
+    plan.status = "draft"
+    plan.save()
+    # Una bozza fatta a mano puo' essere una prova: non parte.
+    assert auto_send_due(START) == 0
+    plan.repeat_from = MealPlan.objects.create(
+        owner=user, start_date=START - timedelta(days=7), days=7, status="archived"
+    )
+    plan.save()
+    assert auto_send_due(START) == 1
+    # Un piano gia' finito non si manda.
+    old = MealPlan.objects.create(
+        owner=user, start_date=START - timedelta(days=30), days=7, status="active"
+    )
+    assert auto_send_due(START) == 0
+    old.refresh_from_db()
+    assert old.scontrino_sent_at is None
+
+
+def test_impostazione_automatica_nel_piano(user, api, plan):
+    from apps.profiles.models import Profile
+
+    r = api(user).patch("/api/profile", {"scontrino_auto_days": 3}, format="json")
+    assert r.status_code == 200, r.data
+    assert Profile.objects.get(user=user).scontrino_auto_days == 3
+    assert api(user).get(f"/api/plans/{plan.id}").data["scontrino"]["auto_days"] == 3
+    r = api(user).patch("/api/profile", {"scontrino_auto_days": None}, format="json")
+    assert r.status_code == 200
+    assert (
+        api(user).patch("/api/profile", {"scontrino_auto_days": 30}, format="json").status_code
+        == 400
+    )
+
+
+def test_la_spesa_di_languorino_non_ce_piu(user, api):
+    assert api(user).get("/api/shopping").status_code == 404
