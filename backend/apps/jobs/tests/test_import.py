@@ -108,6 +108,7 @@ def test_senza_chiave_503(user, api):
 
 def test_import_da_foto(user, api, gemini, django_capture_on_commit_callbacks):
     response = _start(api, user, [_image(), _pdf()], django_capture_on_commit_callbacks)
+    assert gemini["kwargs"]["feature"] == "import_recipes"
     assert response.status_code == 202, response.data
     job = Job.objects.get(id=response.data["id"])
     assert job.status == Job.Status.READY
@@ -300,6 +301,9 @@ def test_ricetta_raccontata_a_voce(user, api, gemini, django_capture_on_commit_c
     job_id = _ready_job(api, user, django_capture_on_commit_callbacks, files=[voice])
     assert gemini["files"][0] == ("audio/mp4", 312)
     assert "racconta una\nricetta a voce" in gemini["files"][-1]
+    # Su cornhub la voce e' una funzione con capability audio: con quella
+    # delle foto il gateway rifiutava il file (bug in prod del 2026-12-05).
+    assert gemini["kwargs"]["feature"] == "import_recipe_voice"
     draft = _reviewed(api, user, job_id)
     api(user).post(f"{JOBS}/{job_id}/confirm", {"recipes": [draft]}, format="json")
     assert Recipe.objects.get().source == Recipe.Source.VOICE

@@ -40,6 +40,9 @@ chiacchiera con l'assistente su `/intervista`, scrivendo o parlando.
 - Il prompt chiede di riordinare i passi e di lasciare vuote le quantità non
   dette.
 - Alla conferma la ricetta ha `source=voice`.
+- Su cornhub è la funzione grande `import_recipe_voice` (capability `audio`,
+  solo Gemini), non `import_recipes`: con la capability `pdf` di foto e PDF
+  il gateway rifiutava la registrazione (bug in prod del 2026-12-05).
 
 **Perché:**
 - Turni brevi e conversazione a turni bastano per il profilo. Gemini Live, con

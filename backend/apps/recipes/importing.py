@@ -23,6 +23,8 @@ from .models import Difficulty, Unit
 from .services import match_ingredient
 
 LANGUAGES = {"it": "italiano", "en": "inglese"}
+# La ricetta raccontata a voce, sul listino di cornhub con capability "audio".
+VOICE_FEATURE = "import_recipe_voice"
 InferableField = Literal[
     "servings",
     "prep_minutes",
@@ -364,6 +366,10 @@ def read_recipes(
 
     Restituisce ``{"recipes": [bozze], "problem": str, "model": str}``.
     """
+    # Una registrazione e' una funzione a parte su cornhub: l'audio lo legge
+    # solo Gemini, e "import_recipes" (foto e PDF) il gateway la rifiuta.
+    if any(mime.startswith("audio/") for _data, mime in files):
+        feature = VOICE_FEATURE
     # extra_instructions: per i ricettari a pezzi, quale parte si sta leggendo.
     prompt = PROMPT.format(language=LANGUAGES.get(language[:2], "italiano")) + extra_instructions
     result, model = generate(

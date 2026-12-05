@@ -302,12 +302,13 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 /**
  * Una ricetta raccontata a voce (ADR 0013): si registra qui, la registrazione
- * parte come lettura (la stessa delle foto, funzione grande) e si rivede la
- * bozza prima di salvarla.
+ * parte come lettura (stesso job delle foto, ma su cornhub e' la funzione
+ * grande ``import_recipe_voice``, con capability audio) e si rivede la bozza
+ * prima di salvarla.
  */
 function VoiceRecipe({ onStarted }: { onStarted: (job: string) => void }) {
   const start = useStartImport()
-  const gate = useAiGate('import_recipes')
+  const gate = useAiGate('import_recipe_voice')
   const recorder = useRecorder(async (file) => {
     try {
       const job = await start.mutateAsync([file])
@@ -356,7 +357,7 @@ function VoiceRecipe({ onStarted }: { onStarted: (job: string) => void }) {
           </span>
         </span>
       </button>
-      {!recorder.recording && <AiCost feature="import_recipes" />}
+      {!recorder.recording && <AiCost feature="import_recipe_voice" />}
       {(recorder.error || start.error) && <ErrorBanner error={recorder.error || start.error} />}
     </div>
   )

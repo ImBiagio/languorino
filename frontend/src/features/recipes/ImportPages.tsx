@@ -37,6 +37,8 @@ export function ImportPage() {
   const gate = useAiGate('import_recipes')
   // Il PDF e' un ricettario: un'altra funzione grande (ADR 0006).
   const bookGate = useAiGate('book_read')
+  // A voce e' una funzione a parte su cornhub (l'audio lo legge solo Gemini).
+  const voiceGate = useAiGate('import_recipe_voice')
   const [files, setFiles] = useState<File[]>([])
   const photos = useRef<HTMLInputElement>(null)
   // Un PDF diventa un ricettario da sfogliare (ADR 0006), non una revisione.
@@ -133,8 +135,8 @@ export function ImportPage() {
                   : 'bg-surface-container-low',
               )}
               onClick={() => (recorder.recording ? recorder.stop() : recorder.start())}
-              // A voce e' la stessa lettura delle foto: senza chiave non parte.
-              disabled={start.isPending || (!recorder.recording && !gate.allowed)}
+              // Funzione grande come le foto: senza chiave non parte.
+              disabled={start.isPending || (!recorder.recording && !voiceGate.allowed)}
             >
               <span
                 className={clsx(
@@ -149,7 +151,7 @@ export function ImportPage() {
                   {recorder.recording
                     ? interpolate(gettext('Ti ascolto… %s'), [formatSeconds(recorder.seconds)])
                     : gettext('A voce')}
-                  {!recorder.recording && gate.large && <AiKeyIcon />}
+                  {!recorder.recording && voiceGate.large && <AiKeyIcon />}
                 </span>
                 <span className="block text-body-small opacity-80">
                   {recorder.recording
