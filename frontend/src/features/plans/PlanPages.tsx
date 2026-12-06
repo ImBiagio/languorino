@@ -268,7 +268,9 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
                   className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
                 >
                   <Icon
-                    name={plan.nutritionist.source === 'guidelines' ? 'nutrition' : 'clinical_notes'}
+                    name={
+                      plan.nutritionist.source === 'guidelines' ? 'nutrition' : 'clinical_notes'
+                    }
                     size={16}
                   />
                   {plan.nutritionist.title}
@@ -471,7 +473,8 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
 export function WeekFrequencies({ plan, days }: { plan: MealPlanDetail; days: string[] }) {
   const weekly = plan.nutritionist?.weekly ?? []
   const visible = new Set(days)
-  const meals = plan.meals.filter((meal) => visible.has(meal.date))
+  // Il pasto libero non conta: si mangia fuori dal piano.
+  const meals = plan.meals.filter((meal) => visible.has(meal.date) && !meal.free)
   if (!weekly.length || !meals.some((meal) => meal.components.length)) return null
   return (
     <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-small text-on-surface-variant">
@@ -667,6 +670,27 @@ export function MealRow({
   // Per ingredienti (ADR 0023): prima cosa si mangia, poi come cucinarlo.
   const byIngredients = meal.components.length > 0
   const restrictions = recipe?.warnings.filter((item) => item.kind !== 'dislike') ?? []
+  if (meal.free) {
+    // Fuori dal piano: niente alimenti né ricetta da mostrare, solo come
+    // tornare indietro (il dialog del pasto).
+    return (
+      <li className="flex items-center gap-3 rounded-row bg-surface p-2">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-tertiary-container">
+          <Icon name="local_dining" size={22} className="text-on-tertiary-container" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-label-small text-on-surface-variant">{slot?.label}</p>
+          <p className="text-body-large font-medium">{gettext('Pasto libero')}</p>
+          <p className="text-body-small text-on-surface-variant">
+            {gettext('Fuori dal piano: niente spesa né frequenze')}
+          </p>
+        </div>
+        {onEdit && (
+          <IconButton icon="swap_horiz" label={gettext('Cambia il pasto')} onClick={onEdit} />
+        )}
+      </li>
+    )
+  }
   return (
     <li className="flex items-start gap-3 rounded-row bg-surface p-2">
       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[14px]">
@@ -703,7 +727,7 @@ export function MealRow({
           </Link>
         ) : (
           <p className="text-body-medium italic text-on-surface-variant">
-            {meal.note || gettext('Pasto libero')}
+            {meal.note || gettext('Nessuna ricetta')}
           </p>
         )}
         <p className="flex flex-wrap items-center gap-x-2 text-body-small text-on-surface-variant">
@@ -750,7 +774,9 @@ export function MealRow({
           )}
         </div>
       ) : (
-        onEdit && <IconButton icon="swap_horiz" label={gettext('Cambia il pasto')} onClick={onEdit} />
+        onEdit && (
+          <IconButton icon="swap_horiz" label={gettext('Cambia il pasto')} onClick={onEdit} />
+        )
       )}
     </li>
   )
@@ -845,7 +871,7 @@ export function CookView({
       Map<string, { meal: PlannedMeal; servings: number; for: PlannedMeal[] }>
     >()
     for (const meal of plan.meals) {
-      if (!visible.has(meal.date)) continue
+      if (!visible.has(meal.date) || meal.free) continue
       let key: string
       if (meal.components.length) {
         key = `c:${JSON.stringify(meal.components)}:${meal.recipe?.id ?? ''}`
@@ -989,7 +1015,11 @@ function ChangeMealDialog({
   const slot = MEAL_OPTIONS.find((option) => option.value === meal.slot)
   const byIngredients = meal.components.length > 0
 
-  const save = async (changes: { recipe_id?: string | null; servings?: number }) => {
+  const save = async (changes: {
+    recipe_id?: string | null
+    servings?: number
+    free?: boolean
+  }) => {
     try {
       await update.mutateAsync({ id: meal.id, ...changes })
       onClose()
@@ -1007,6 +1037,32 @@ function ChangeMealDialog({
   ]
 
   const title = `${formatDayLong(meal.date)} · ${slot?.label ?? ''}`
+  if (meal.free) {
+    return (
+      <Modal open onClose={onClose} title={title}>
+        <div className="grid gap-4">
+          <div className="flex items-start gap-3 rounded-row bg-surface-container-low p-3">
+            <Icon name="local_dining" size={22} className="mt-0.5 text-tertiary" />
+            <p className="text-body-medium">
+              {gettext(
+                'È un pasto libero: mangi fuori dal piano. Non entra nella spesa, in Scontrino e nelle frequenze della settimana.',
+              )}
+            </p>
+          </div>
+          <ErrorBanner error={update.error} />
+          <div className="flex flex-wrap justify-between gap-2">
+            <button type="button" className="btn-tonal" onClick={() => save({ free: false })}>
+              <Icon name="undo" size={20} />
+              {gettext('Torna al piano')}
+            </button>
+            <button type="button" className="btn-text" onClick={onClose}>
+              {gettext('Chiudi')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    )
+  }
   if (editingFoods) {
     return (
       <Modal open onClose={onClose} title={title}>
@@ -1091,9 +1147,9 @@ function ChangeMealDialog({
           <MealIdeas plan={plan} meal={meal} onPick={(id) => save({ recipe_id: id })} />
         )}
         <ErrorBanner error={update.error} />
-        <div className="flex justify-between gap-2">
-          {byIngredients ? (
-            meal.recipe ? (
+        <div className="flex flex-wrap justify-between gap-2">
+          <div className="flex flex-wrap gap-1">
+            {meal.recipe && (
               <button
                 type="button"
                 className="btn-text text-error"
@@ -1102,19 +1158,15 @@ function ChangeMealDialog({
                 <Icon name="do_not_disturb_on" size={20} />
                 {gettext('Togli la ricetta')}
               </button>
-            ) : (
-              <span />
-            )
-          ) : (
-            <button
-              type="button"
-              className="btn-text text-error"
-              onClick={() => save({ recipe_id: null })}
-            >
-              <Icon name="do_not_disturb_on" size={20} />
-              {gettext('Pasto libero')}
-            </button>
-          )}
+            )}
+            {/* Pranzo o cena fuori dal piano (ADR 0030): al ristorante, da amici. */}
+            {MAIN_SLOTS.has(meal.slot) && (
+              <button type="button" className="btn-text" onClick={() => save({ free: true })}>
+                <Icon name="local_dining" size={20} />
+                {gettext('Pasto libero')}
+              </button>
+            )}
+          </div>
           <button type="button" className="btn-text" onClick={onClose}>
             {gettext('Chiudi')}
           </button>
@@ -1195,9 +1247,7 @@ function FoodsEditor({
 
   return (
     <div className="grid gap-3">
-      <p className="text-label-large text-on-surface-variant">
-        {gettext('Cosa mangi, a persona')}
-      </p>
+      <p className="text-label-large text-on-surface-variant">{gettext('Cosa mangi, a persona')}</p>
       <ul className="grid gap-2">
         {rows.map((row) => {
           const all = row.from === null ? [] : (data?.swaps[row.from] ?? [])
@@ -1305,7 +1355,9 @@ function FoodsEditor({
         <p className="flex items-start gap-1 text-body-small text-on-surface-variant">
           <Icon name="info" size={16} className="mt-0.5 shrink-0" />
           {interpolate(
-            gettext('Se cambi un alimento si toglie la ricetta scelta (%s): poi ne scegli un’altra.'),
+            gettext(
+              'Se cambi un alimento si toglie la ricetta scelta (%s): poi ne scegli un’altra.',
+            ),
             [meal.recipe.title],
           )}
         </p>

@@ -39,6 +39,11 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
 
    ![Cosa cucini: un piatto per la cena e il pranzo dopo](docs/media/preparazione-cosa-cucini.jpg)
 
+   **Pasto libero**: un pranzo o una cena che mangi fuori (ristorante, amici)
+   lo segni dal libro del pasto. Esce dalla spesa, da Scontrino e dalle
+   frequenze; "Torna al piano" lo rimette com'era
+   ([ADR 0030](docs/decisions/0030-pasto-libero.md)).
+
 5. **Spesa su Scontrino** (l’icona dello scontrino in cima al piano): con **Manda** tutto
    il cibo del piano (gli alimenti e, per le ricette approvate, i loro
    ingredienti in più) va nella lista della casa su

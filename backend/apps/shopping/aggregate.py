@@ -100,6 +100,8 @@ def plan_meals(plan: MealPlan, date_from: date, date_to: date):
     recipes = Recipe.all_objects.prefetch_related(Prefetch("ingredients", queryset=lines))
     return (
         plan.meals.filter(date__gte=date_from, date__lte=date_to)
+        # Il pasto libero si mangia fuori dal piano: niente spesa (ADR 0030).
+        .filter(free=False)
         .filter(Q(recipe__isnull=False) | ~Q(components=[]))
         .select_related("plan__owner")
         .prefetch_related(Prefetch("recipe", queryset=recipes))
