@@ -29,7 +29,8 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
    del piano ("Pesce bianco: merluzzo, sogliola, orata") e le sostituzioni, con
    la grammatura già fatta, e il cambio vale anche per il pranzo-avanzo. Con
    "la sera cucino anche il pranzo dopo" il pranzo è lo stesso piatto della
-   cena ma con le grammature del pranzo del piano
+   cena ma con le grammature del pranzo, calcolate dalle tabelle del piano
+   (come quelle di ogni pasto)
    ([ADR 0031](docs/decisions/0031-pranzo-avanzo-con-le-grammature-del-pranzo.md)). La
    stessa proteina sta al massimo in 2 piatti a settimana. Gli alimenti di colazione e merenda (yogurt, frutta secca)
    non finiscono mai a pranzo e cena.

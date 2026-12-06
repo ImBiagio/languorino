@@ -131,11 +131,6 @@ class PlannedMeal(models.Model):
     # ``{"recipe": id}`` (dal ricettario o gia' scritta) o ``{"title", "idea"}``
     # (un'idea, scritta per intero solo quando l'utente la apre).
     suggestions = models.JSONField(default=list, blank=True)
-    # Solo per una cena che fa anche il pranzo del giorno dopo: gli stessi
-    # alimenti con le grammature del pranzo del piano. Serve quando quel pranzo
-    # cade nella settimana dopo, generata a parte. Nullo anche per i container
-    # vecchi durante un deploy, che non conoscono la colonna.
-    leftover_components = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ["date", "slot"]

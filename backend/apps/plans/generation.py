@@ -263,11 +263,6 @@ class MealChoice(BaseModel):
         "con questi ingredienti (es. 'Pasta e fagioli')",
     )
     idea_note: str = Field(default="", description="Per l'idea: una frase su come si fa")
-    lunch_components: list[Component] = Field(
-        default_factory=list,
-        description="Solo per le cene che fanno anche il pranzo di domani: gli STESSI "
-        "alimenti di components, coi nomi uguali, con le grammature del pranzo del piano",
-    )
 
 
 class WeekChoices(BaseModel):
@@ -318,11 +313,9 @@ Un elemento in "meals" per OGNI pasto della lista, con la stessa data e lo stess
 
 LEFTOVERS_RULE = """- La sera si cucina anche il pranzo del giorno dopo, che quindi non e' nella
   lista. Le cene segnate "fa anche il pranzo di domani" sono un piatto unico
-  cucinato una volta per tutti e due i pasti: gli stessi alimenti, ma ognuno con
-  le grammature del SUO pasto nel piano. In "components" le grammature della
-  cena; in "lunch_components" gli stessi alimenti, coi nomi uguali, con le
-  grammature che il piano da' a pranzo per quell'alimento o per la sua voce (se
-  a pranzo non c'e', l'equivalente dalle sostituzioni). Nelle frequenze
+  cucinato una volta per tutti e due i pasti: gli stessi alimenti, ognuno con le
+  grammature del suo pasto. In "components" metti quelle della CENA: quelle del
+  pranzo le calcola il codice dalle tabelle del piano. Nelle frequenze
   contano DUE volte. Devono restare buone il giorno dopo. Alterna le sere: alcune
   partono dall'opzione del pranzo (es. cereali e legumi), altre da quella della
   cena, cosi' nella settimana ci sono gli alimenti di tutti e due i pasti e la
@@ -345,8 +338,7 @@ Cambia SOLO i pasti che servono perche' tornino (per variare usa gli altri
 alimenti della stessa voce o le sostituzioni, con le loro grammature), senza toccare quelli segnati
 "avanzo" (si cambia la cena da cui vengono, che conta due volte). Rispondi col
 JSON con solo i pasti cambiati, nello stesso formato di prima (components,
-weekly, recipes, idea, idea_note e, per le cene che fanno anche il pranzo di
-domani, lunch_components), con la loro data e il loro pasto.
+weekly, recipes, idea, idea_note), con la loro data e il loro pasto.
 
 {rules}
 
@@ -393,24 +385,6 @@ def dish_signature(components: list[dict]) -> tuple[str, ...]:
     """Cosa fa di due pasti lo stesso piatto: gli alimenti, non le grammature
     (la cena e il suo pranzo-avanzo hanno quelle del proprio pasto)."""
     return tuple(sorted(normalize(item["name"]) for item in components))
-
-
-def lunch_quantities(dinner: list[dict], lunch: list[dict]) -> list[dict] | None:
-    """Gli alimenti della cena con le grammature del pranzo scritte dall'LLM.
-    I nomi restano quelli della cena (e' lo stesso piatto); un alimento che
-    l'LLM non ha riscritto tiene la grammatura della cena. Senza niente da
-    usare, ``None``: il pranzo copia la cena come prima."""
-    by_name = {normalize(item["name"]): item for item in lunch}
-    if not any(normalize(item["name"]) in by_name for item in dinner):
-        return None
-    out = []
-    for item in dinner:
-        found = by_name.get(normalize(item["name"]))
-        if found is None or (found["quantity"] is None) != (item["quantity"] is None):
-            out.append(dict(item))
-        else:
-            out.append({**item, "quantity": found["quantity"], "unit": found["unit"]})
-    return out
 
 
 def renamed_components(components: list[dict], changed: dict[str, str]) -> list[dict]:
@@ -683,6 +657,9 @@ class Week:
             components, removed = self.guard.clean(components)
             if not components:
                 continue  # niente di mangiabile: lo riempie ``fill``
+            # Le grammature le controlla il codice, pasto per pasto (ADR 0031):
+            # l'LLM metteva a cena quelle del pranzo.
+            components = self.portions(components, choice.slot)
             note = ""
             if removed:
                 note = _("Tolto perché non puoi mangiarlo: %(foods)s.") % {
@@ -694,10 +671,6 @@ class Week:
                 "suggestions": _suggestions(choice, self.numbered, row["wait"]),
                 "note": note,
             }
-            if row.get("feeds_lunch"):
-                self.meals[key]["lunch_components"] = lunch_quantities(
-                    components, clean_components(choice.lunch_components)
-                )
 
     def fill(self) -> None:
         """I pasti saltati dall'LLM: un pasto dello stesso tipo gia' composto
@@ -721,13 +694,26 @@ class Week:
             used[repr(best["components"])] = used.get(repr(best["components"]), 0) + 1
             self.meals[key] = {
                 **best,
-                # Le grammature del pranzo servono solo a una cena che lo fa.
-                "lunch_components": best.get("lunch_components")
-                if row.get("feeds_lunch")
-                else None,
+                # Un pranzo ripreso per una cena prende le grammature della cena.
+                "components": self.portions(best["components"], row["slot"]),
                 "filled": True,
                 "note": _("Ripreso da un altro giorno della settimana: cambialo se vuoi."),
             }
+
+    @property
+    def rules(self) -> dict:
+        return self.nutritionist.rules if self.nutritionist else {}
+
+    def portions(self, components: list[dict], slot: str) -> list[dict]:
+        from .nutritionist import slot_portions
+
+        return slot_portions(components, self.rules, slot)
+
+    def lunch_of(self, components: list[dict]) -> list[dict]:
+        """Gli alimenti della cena per il pranzo-avanzo, con le grammature del pranzo."""
+        from .nutritionist import slot_quantities
+
+        return slot_quantities(components, self.rules, MealSlot.DINNER, MealSlot.LUNCH)
 
     def with_leftovers(self) -> dict[tuple, dict]:
         """Tutti i pasti della settimana, coi pranzi-avanzo copiati dalla cena
@@ -743,18 +729,16 @@ class Week:
                 if earlier is not None and earlier.components:
                     dinner = {
                         "components": earlier.components,
-                        "lunch_components": earlier.leftover_components,
                         "weekly": earlier.diet_foods,
                         "suggestions": earlier.suggestions,
                         "note": "",
                     }
             if dinner is not None:
-                # Stesso piatto, ma con le grammature del pranzo (2026-12-06):
-                # prima il pranzo copiava quelle della cena.
+                # Stesso piatto, grammature del pranzo calcolate dalle tabelle
+                # del piano (ADR 0031): prima il pranzo copiava la cena.
                 out[(row["date"].isoformat(), row["slot"])] = {
                     **dinner,
-                    "components": dinner.get("lunch_components") or dinner["components"],
-                    "lunch_components": None,
+                    "components": self.lunch_of(dinner["components"]),
                     "note": _("Avanzo della cena di ieri."),
                     "leftover": True,
                 }
@@ -820,10 +804,7 @@ class Week:
                         "components": renamed_components(other["components"], changed),
                         "suggestions": _renamed(meal["suggestions"], changed),
                     }
-                    if other.get("lunch_components"):
-                        self.meals[key]["lunch_components"] = renamed_components(
-                            other["lunch_components"], changed
-                        )
+
 
     def repair(
         self,
@@ -952,7 +933,6 @@ def generate_week(plan: MealPlan, week: int) -> None:
                 components=meal["components"] if meal else [],
                 suggestions=meal["suggestions"] if meal else [],
                 diet_foods=meal["weekly"] if meal else [],
-                leftover_components=(meal.get("lunch_components") or None) if meal else None,
             )
         )
     with transaction.atomic():

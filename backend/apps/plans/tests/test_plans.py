@@ -13,6 +13,7 @@ from apps.plans.generation import candidate_recipes
 from apps.plans.models import MealPlan, PlannedMeal
 from apps.plans.schedule import cook_on, schedule
 from apps.plans.tasks import resume_stalled_plans
+from apps.plans.tests.test_portions import RULES as SLOT_RULES
 from apps.profiles.models import FoodPreference, Profile
 from apps.recipes.importing import ImportedIngredient, ImportedRecipe
 from apps.recipes.models import Recipe, RecipeBook
@@ -548,20 +549,20 @@ def test_niente_merluzzo_tutta_la_settimana(
 
 
 def test_la_sera_cucino_anche_il_pranzo_dopo(
-    user, api, cookbook, gemini, django_capture_on_commit_callbacks
+    user, api, cookbook, diet, gemini, django_capture_on_commit_callbacks
 ):
-    dinner = [{"name": "riso", "quantity": 80, "unit": "g"}]
-    # Stesso piatto, grammature del pranzo del piano (2026-12-06).
-    lunch = [{"name": "riso", "quantity": 60, "unit": "g"}]
+    """La cena e il pranzo dopo sono lo stesso piatto, ognuno con le grammature
+    del suo pasto calcolate dal codice dalle tabelle del piano (ADR 0031)."""
+    diet.rules = {**SLOT_RULES, "weekly": [{"food": "legumi", "times": 3}]}
+    diet.save(update_fields=["rules"])
+    # L'LLM mette a cena il manzo del pranzo (160 g, il caso del 6/12).
+    asked = [_g("carne di manzo", 160), _g("pane integrale", 60)]
+    dinner = [_g("carne di manzo", 230), _g("pane integrale", 60)]
+    lunch = [_g("carne di manzo", 160), _g("pane integrale", 108)]
 
     def pick(c, slot, day, wait):
         if slot == "dinner":
-            return {
-                "components": dinner,
-                "lunch_components": lunch,
-                "recipes": [c["Zuppa di ceci"]],
-                "weekly": ["legumi"],
-            }
+            return {"components": asked, "recipes": [c["Zuppa di ceci"]], "weekly": ["legumi"]}
         return {}
 
     gemini["pick"] = pick
@@ -571,15 +572,15 @@ def test_la_sera_cucino_anche_il_pranzo_dopo(
     assert len(re.findall(r"\[lunch\]", week)) == 1
     assert "fa anche il pranzo di domani" in week and "contano DUE volte" in week
     plan = MealPlan.objects.get()
+    monday_dinner = plan.meals.get(date=MONDAY, slot="dinner")
+    assert monday_dinner.components == dinner
     tuesday = plan.meals.get(date=MONDAY + timedelta(1), slot="lunch")
     assert tuesday.components == lunch and tuesday.cooked_on == MONDAY
-    assert "lunch_components" in week
     assert tuesday.note.startswith("Avanzo della cena di ieri")
     assert tuesday.suggestions == [{"recipe": str(cookbook["ceci"].id)}]
     # Le frequenze si contano sui pasti: 6 cene-avanzo valgono 12, piu' l'ultima cena.
     assert sum(1 for meal in plan.meals.all() if meal.diet_foods == ["legumi"]) == 13
     # Approvare la ricetta della cena la approva anche per il pranzo di domani.
-    monday_dinner = plan.meals.get(date=MONDAY, slot="dinner")
     url = f"{PLANS}/{plan.id}/meals/{monday_dinner.id}"
     response = api(user).patch(url, {"recipe_id": str(cookbook["ceci"].id)}, format="json")
     assert response.status_code == 200, response.data
@@ -588,50 +589,51 @@ def test_la_sera_cucino_anche_il_pranzo_dopo(
     assert plan.meals.get(date=MONDAY + timedelta(1), slot="dinner").recipe_id is None
 
     # Cambiare gli alimenti della cena vale per il pranzo, con le sue grammature:
-    # il riso cresce in proporzione, l'alimento nuovo prende quella scritta.
-    more = [
-        {"name": "riso", "quantity": 100, "unit": "g"},
-        {"name": "zucchine", "quantity": 200, "unit": "g"},
-    ]
+    # il manzo cresce in proporzione, il pane rimasto com'era tiene i 108 g del
+    # pranzo, l'alimento nuovo prende quella scritta.
+    more = [_g("carne di manzo", 345), _g("pane integrale", 60), _g("zucchine", 200)]
     response = api(user).patch(url, {"components": more}, format="json")
     assert response.status_code == 200, response.data
     tuesday.refresh_from_db()
-    assert tuesday.components == [{**more[0], "quantity": 75}, more[1]]
-    # Solo la grammatura delle zucchine cambia a cena: quella del pranzo segue.
-    response = api(user).patch(
-        url, {"components": [more[0], {**more[1], "quantity": 300}]}, format="json"
-    )
-    tuesday.refresh_from_db()
-    assert tuesday.components == [{**more[0], "quantity": 75}, {**more[1], "quantity": 300}]
-    # Dal pranzo vale lo stesso: il riso rimasto com'era non tocca la cena, le
-    # zucchine dimezzate dimezzano anche quelle della cena.
+    assert tuesday.components == [
+        _g("carne di manzo", 240),
+        _g("pane integrale", 108),
+        _g("zucchine", 200),
+    ]
+    # Dal pranzo vale lo stesso: le zucchine dimezzate dimezzano anche quelle
+    # della cena, il resto della cena non cambia.
     lunch_url = f"{PLANS}/{plan.id}/meals/{tuesday.id}"
     api(user).patch(
         lunch_url,
-        {"components": [{**more[0], "quantity": 75}, {**more[1], "quantity": 150}]},
+        {"components": [*tuesday.components[:2], _g("zucchine", 100)]},
         format="json",
     )
     monday_dinner.refresh_from_db()
-    assert monday_dinner.components == [more[0], {**more[1], "quantity": 150}]
+    assert monday_dinner.components == [*more[:2], _g("zucchine", 100)]
 
 
 def test_pranzo_avanzo_della_settimana_prima(
-    user, api, cookbook, gemini, django_capture_on_commit_callbacks
+    user, api, cookbook, diet, gemini, django_capture_on_commit_callbacks
 ):
     """Il pranzo del primo giorno della seconda settimana e' l'avanzo
-    dell'ultima cena della prima: le grammature del pranzo restano sulla cena."""
-    dinner = [{"name": "farro", "quantity": 90, "unit": "g"}]
-    lunch = [{"name": "farro", "quantity": 70, "unit": "g"}]
+    dell'ultima cena della prima, salvata nel DB: grammature del pranzo anche li'."""
+    diet.rules = SLOT_RULES
+    diet.save(update_fields=["rules"])
     gemini["pick"] = lambda c, slot, day, wait: (
-        {"components": dinner, "lunch_components": lunch} if slot == "dinner" else {}
+        {"components": [_g("orata", 300)]} if slot == "dinner" else {}
     )
     _create(api, user, django_capture_on_commit_callbacks, prep_mode="evening_before", days=14)
     plan = MealPlan.objects.get()
     assert plan.meals.count() == 28
     last = plan.meals.get(date=MONDAY + timedelta(6), slot="dinner")
-    assert last.leftover_components == lunch
+    assert last.components == [_g("orata", 300)]
     second_monday = plan.meals.get(date=MONDAY + timedelta(7), slot="lunch")
-    assert second_monday.components == lunch and second_monday.cooked_on == last.date
+    assert second_monday.components == [_g("orata", 210)]
+    assert second_monday.cooked_on == last.date
+
+
+def _g(name: str, quantity) -> dict:
+    return {"name": name, "quantity": quantity, "unit": "g"}
 
 
 def test_cambio_un_alimento_del_pasto(

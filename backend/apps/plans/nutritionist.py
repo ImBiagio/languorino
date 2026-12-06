@@ -418,6 +418,15 @@ def _groups_for(rules: dict, slot: str | None) -> list[dict]:
     return groups
 
 
+COOKED = re.compile(r"\b(lessat|bollit|cott|scolat|sgocciolat|scatola|vetro)", re.IGNORECASE)
+
+
+def is_cooked(name: str) -> bool:
+    """Se l'alimento o la voce e' gia' cotto (legumi lessati, in scatola, in
+    vetro): pesa piu' del secco e ha la sua grammatura."""
+    return bool(COOKED.search(name or ""))
+
+
 def _swap_groups(line: dict, rules: dict, slot: str | None = None):
     """``(gruppo, voce dell'alimento, fattore, altre voci)`` per ogni gruppo che
     contiene l'alimento della riga: le grammature delle altre voci vanno
@@ -445,7 +454,14 @@ def _swap_groups(line: dict, rules: dict, slot: str | None = None):
         if exact:
             base = next((entry for entry in entries if _is(line["name"], entry)), None)
         else:
-            base = next((entry for entry in entries if food_matches(line["name"], entry[2])), None)
+            matching = [entry for entry in entries if food_matches(line["name"], entry[2])]
+            # "ceci lessati" e' la voce dei legumi bolliti (170 g), non dei secchi
+            # (60 g): prima prendeva la prima e i ceci cotti diventavano 60 g.
+            cooked = is_cooked(line["name"])
+            base = next(
+                (entry for entry in matching if is_cooked(entry[2]) == cooked),
+                matching[0] if matching else None,
+            )
         if base is None or base[1] != family:
             continue
         others = [
@@ -520,3 +536,88 @@ def equivalents_for(component: dict, rules: dict, slot: str) -> list[dict]:
             for name in entry[3] or [entry[2]]:
                 add(name, entry[0] * factor, entry[1], group["group"])
     return out[:MAX_SWAPS]
+
+
+# --- grammature per pasto (ADR 0031) ----------------------------------------------------------
+
+# Quanto puo' scostarsi una voce da una porzione intera prima che il codice la
+# corregga: "100 g se non abbinata ai legumi" su 90 g resta com'e'.
+PORTION_TOLERANCE = Decimal("0.15")
+
+
+def _with_quantity(item: dict, quantity: Decimal, family: str) -> dict:
+    rounded = _round(quantity, family)
+    number = int(rounded) if rounded == int(rounded) else float(rounded)
+    return {**item, "quantity": number}
+
+
+def slot_portions(components: list[dict], rules: dict, slot: str) -> list[dict]:
+    """Gli alimenti di un pasto con le grammature del piano per QUEL pasto.
+
+    Per ogni voce del piano (proteine, cereali, pane...) gli alimenti del pasto
+    devono fare una porzione intera: se l'LLM ne mette di piu' o di meno (la
+    carne di manzo a 160 g, la grammatura del pranzo, in una cena che ne vuole
+    230, 2026-12-06) il codice le riporta in proporzione. Due alimenti della
+    stessa voce (uova e parmigiano) si dividono la porzione. Cio' che il piano
+    non pesa (verdura, olio, a volonta') resta com'e'."""
+    if not rules:
+        return components
+    found = [next(_swap_groups(item, rules, slot), None) for item in components]
+    totals: dict[str, Decimal] = {}
+    for hit in found:
+        if hit is not None:
+            totals[hit[0]["group"]] = totals.get(hit[0]["group"], Decimal(0)) + hit[2]
+    out = []
+    for item, hit in zip(components, found, strict=True):
+        total = totals.get(hit[0]["group"]) if hit is not None else None
+        if not total or abs(total - 1) <= PORTION_TOLERANCE:
+            out.append(item)
+            continue
+        out.append(_with_quantity(item, Decimal(str(item["quantity"])) / total, hit[1][1]))
+    return out
+
+
+def _slot_ratio(item: dict, rules: dict, source: str, target: str) -> Decimal | None:
+    """Per quanto moltiplicare la grammatura di un alimento passando dal pasto
+    ``source`` al pasto ``target``: dall'alimento stesso nelle tabelle di tutti
+    e due (manzo 230 g a cena, 160 g a pranzo) o, se a ``target`` non c'e', da
+    un alimento della sua voce che c'e' (il pane a pranzo non c'e': i cereali
+    sono 50 g a cena e 90 g a pranzo)."""
+    hit = next(_swap_groups(item, rules, source), None)
+    if hit is None:
+        return None
+    group, base, _factor, _others = hit
+    targets = [
+        entry
+        for other in _groups_for(rules, target)
+        for text in other["equivalents"]
+        if (entry := _entry(text))
+    ]
+    for entry in targets:
+        if entry[1] == base[1] and _is(item["name"], entry):
+            return entry[0] / base[0]
+    # Poi la sua voce ("Legumi secchi, bolliti e scolati" 230 -> 170), e solo
+    # dopo un altro alimento della voce che c'e' anche a ``target``.
+    bridges = [base] + [entry for text in group["equivalents"] if (entry := _entry(text))]
+    for bridge in bridges:
+        for entry in targets:
+            if entry[1] == bridge[1] and same_food(bridge[2], entry[2]):
+                return entry[0] / bridge[0]
+    return None
+
+
+def slot_quantities(components: list[dict], rules: dict, source: str, target: str) -> list[dict]:
+    """Lo stesso piatto per un altro pasto: stessi alimenti, grammature del
+    pasto ``target`` secondo le tabelle del piano (la cena che diventa il pranzo
+    del giorno dopo). Cio' che le tabelle non pesano resta com'e'."""
+    if not rules:
+        return components
+    out = []
+    for item in components:
+        ratio = _slot_ratio(item, rules, source, target) if item.get("quantity") else None
+        if ratio is None or ratio == 1:
+            out.append(item)
+            continue
+        family = UNIT_FAMILY.get(item.get("unit", ""), "g")
+        out.append(_with_quantity(item, Decimal(str(item["quantity"])) * ratio, family))
+    return out
