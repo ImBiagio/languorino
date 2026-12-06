@@ -696,6 +696,40 @@ def test_cambio_un_alimento_del_pasto(
 
 
 
+def test_stima_la_quantita_di_un_alimento_scritto(
+    user, api, cookbook, diet, gemini, monkeypatch, django_capture_on_commit_callbacks
+):
+    """ADR 0032: dal piano se lo pesa, altrimenti una stima dell'AI detta come stima."""
+    diet.rules = {**DIET_RULES, "avoid_foods": ["salmone"]}
+    diet.save(update_fields=["rules"])
+    gemini["pick"] = lambda c, slot, day, wait: {"components": LUNCH}
+    _create(api, user, django_capture_on_commit_callbacks, prep_mode="evening_before")
+    plan = MealPlan.objects.get()
+    monday = plan.meals.get(date=MONDAY, slot="dinner")
+    url = f"{PLANS}/{plan.id}/meals/{monday.id}/estimate"
+
+    response = api(user).post(url, {"name": "riso", "replaces": 0}, format="json")
+    assert response.data == {"quantity": 80, "unit": "g", "source": "plan", "note": ""}
+
+    asked = []
+
+    def fake(parts, schema, **kwargs):
+        asked.append((parts[0], kwargs["feature"]))
+        return schema(quantity=150, unit="g", note="150 g di tofu come i ceci"), "fake"
+
+    monkeypatch.setattr("apps.plans.estimate.is_enabled", lambda: True)
+    monkeypatch.setattr("apps.plans.estimate.generate", fake)
+    response = api(user).post(url, {"name": "tofu", "replaces": 1}, format="json")
+    assert response.data["source"] == "ai" and response.data["quantity"] == 150
+    assert asked[0][1] == "food_quantity" and '"tofu"' in asked[0][0]
+
+    response = api(user).post(url, {"name": "salmone", "replaces": 1}, format="json")
+    assert response.data["source"] is None and "salmone" in response.data["problem"]
+    assert len(asked) == 1
+    other = api(user).post(url, {"name": "riso"}, format="json")
+    assert other.status_code == 200
+
+
 def test_pasto_libero(user, api, cookbook, gemini, django_capture_on_commit_callbacks):
     """Un pasto fuori dal piano: esce dalla spesa e dalla chat, ma
     alimenti e suggerimenti restano per tornare indietro (ADR 0030)."""

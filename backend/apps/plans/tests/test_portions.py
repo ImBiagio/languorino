@@ -140,3 +140,23 @@ def test_uova_a_pezzi_nelle_porzioni():
     ]
     three = [{"name": "uova", "quantity": 3, "unit": "pz"}]
     assert slot_quantities(three, RULES, "dinner", "lunch") == three
+
+
+def test_quantita_dal_piano_per_un_alimento_scritto_a_mano():
+    """ADR 0032: la quantita' si riempie da sola quando si scrive un alimento."""
+    from apps.plans.estimate import plan_quantity
+
+    beef = g("carne di manzo", 230)
+    # Al posto del manzo: dagli equivalenti, in proporzione.
+    assert plan_quantity("orata", RULES, "dinner", beef) == {"quantity": 300, "unit": "g"}
+    assert plan_quantity("Uova", RULES, "dinner", beef) == {"quantity": 3, "unit": "pz"}
+    half = g("carne di manzo", 115)
+    assert plan_quantity("parmigiano", RULES, "dinner", half) == {"quantity": 35, "unit": "g"}
+    # Lo stesso alimento tiene la sua grammatura.
+    assert plan_quantity("manzo", RULES, "dinner", beef) == {"quantity": 230, "unit": "g"}
+    # Aggiunto, o fuori dagli equivalenti di quello che sostituisce: la sua porzione.
+    assert plan_quantity("riso", RULES, "lunch") == {"quantity": 90, "unit": "g"}
+    assert plan_quantity("patate", RULES, "dinner", beef) == {"quantity": 220, "unit": "g"}
+    assert plan_quantity("orata", RULES, "lunch") == {"quantity": 210, "unit": "g"}
+    # Il piano non lo nomina: niente, ci pensa la stima.
+    assert plan_quantity("avocado", RULES, "dinner", beef) is None

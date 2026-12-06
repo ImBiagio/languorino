@@ -561,6 +561,17 @@ export interface MealSwap extends MealComponent {
   group: string
 }
 
+/** Quanto mettere di un alimento scritto a mano (ADR 0032). */
+export interface FoodEstimate {
+  quantity: number | null
+  unit: 'g' | 'ml' | 'pz' | ''
+  /** "plan" dalle tabelle del piano, "ai" stima dell'AI, null nessuna. */
+  source: 'plan' | 'ai' | null
+  note?: string
+  /** Se non puoi mangiarlo (allergia, alimento da evitare). */
+  problem?: string
+}
+
 export type MealSuggestion = { recipe: RecipeSummary } | { title: string; idea: string }
 
 export interface PortionLine {

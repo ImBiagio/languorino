@@ -23,6 +23,7 @@ import type {
   MealPlan,
   MealComponent,
   MealPlanDetail,
+  FoodEstimate,
   MealSwap,
   NutritionistPlan,
   Paginated,
@@ -987,6 +988,14 @@ export function useMealSwaps(planId: UUID, mealId: number, enabled = true) {
     queryKey: keys.mealSwaps(planId, mealId),
     queryFn: () => api.get<{ swaps: MealSwap[][] }>(`/api/plans/${planId}/meals/${mealId}/swaps`),
     enabled,
+  })
+}
+
+/** Stima la quantità di un alimento scritto a mano nel pasto (ADR 0032). */
+export function useEstimateFood(planId: UUID, mealId: number) {
+  return useMutation({
+    mutationFn: ({ name, replaces }: { name: string; replaces: number | null }) =>
+      api.post<FoodEstimate>(`/api/plans/${planId}/meals/${mealId}/estimate`, { name, replaces }),
   })
 }
 
