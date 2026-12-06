@@ -190,7 +190,9 @@ piano si archivia.
 
 **PlannedMeal**: `plan`, `date`, `slot`, `recipe`, `servings`, `cooked_on`
 (data in cui si cucina: uguale a `date` se si cucina al momento, prima se
-viene dal prep), `prep_session` (FK facoltativa), `eaten` (bool, per il diario).
+viene dal prep), `prep_session` (FK facoltativa), `eaten` (bool, per il diario),
+`free` (pasto libero: pranzo o cena fuori dal piano, fuori da spesa e
+frequenze, ADR 0030).
 Dalla preparazione per ingredienti (ADR 0023) il pasto è `components` (gli
 alimenti a persona: `name`, `quantity`, `unit` g/ml/pz, quantità nulla = a
 volontà), `suggestions` (fino a due ricette suggerite `{recipe}` o idee
@@ -421,7 +423,7 @@ serve.
 | `POST /api/jobs/{id}/confirm` | conferma la bozza (con le correzioni dell'utente) |
 | `GET/POST /api/plans`, `GET/PATCH/DELETE /api/plans/{id}` | piani (`POST` crea il job di generazione) |
 | `POST /api/plans/{id}/activate` | da bozza ad attivo |
-| `PATCH /api/plans/{id}/meals/{meal_id}` · `POST …/regenerate` | scambia o rigenera un pasto |
+| `PATCH /api/plans/{id}/meals/{meal_id}` · `POST …/regenerate` | scambia o rigenera un pasto; `free` lo fa libero (ADR 0030) |
 | `GET /api/plans/{id}/prep/{session_id}` | sessione di prep con la guida |
 | `GET/POST /api/nutritionist-plans`, `…/{id}` | piano del nutrizionista |
 | `POST /api/plans/{id}/scontrino` | manda il cibo del piano a Scontrino (ADR 0026, 0028) |

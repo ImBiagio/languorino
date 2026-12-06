@@ -628,6 +628,7 @@ export function useUpdateMeal(planId: UUID) {
       servings?: number
       cooked_on?: string
       eaten?: boolean
+      free?: boolean
       components?: MealComponent[]
     }) => api.patch<PlannedMeal>(`/api/plans/${planId}/meals/${id}`, body),
     onSuccess: (meal, input) => {

@@ -639,6 +639,41 @@ def test_cambio_un_alimento_del_pasto(
     assert response.status_code == 400
 
 
+
+def test_pasto_libero(user, api, cookbook, gemini, django_capture_on_commit_callbacks):
+    """Un pranzo o una cena fuori dal piano: esce dalla spesa e dalla chat, ma
+    alimenti e suggerimenti restano per tornare indietro (ADR 0030)."""
+    from apps.plans.ask import plan_text
+    from apps.shopping.aggregate import plan_meals
+
+    gemini["pick"] = lambda c, slot, day, wait: {
+        "components": LUNCH,
+        "weekly": ["legumi"],
+        "recipes": [c["Zuppa di ceci"]],
+    }
+    _create(api, user, django_capture_on_commit_callbacks)
+    plan = MealPlan.objects.get()
+    dinner = plan.meals.get(date=MONDAY, slot="dinner")
+    url = f"{PLANS}/{plan.id}/meals/{dinner.id}"
+    week = (MONDAY, MONDAY + timedelta(6))
+    before = plan_meals(plan, *week).count()
+
+    response = api(user).patch(url, {"free": True}, format="json")
+    assert response.status_code == 200, response.data
+    assert response.data["free"] is True and response.data["components"] == LUNCH
+    assert plan_meals(plan, *week).count() == before - 1
+    text = plan_text(plan, MONDAY)
+    assert "- cena: pasto libero, fuori dal piano" in text, text
+
+    response = api(user).patch(url, {"free": False}, format="json")
+    assert response.data["free"] is False
+    assert plan_meals(plan, *week).count() == before
+
+    # Colazione e spuntini restano nel piano.
+    PlannedMeal.objects.filter(pk=dinner.pk).update(slot="breakfast")
+    assert api(user).patch(url, {"free": True}, format="json").status_code == 400
+
+
 def test_pranzi_avanzo_solo_la_sera_prima(user, cookbook):
     from apps.plans.generation import leftover_lunches
 

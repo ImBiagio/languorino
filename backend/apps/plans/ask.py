@@ -276,6 +276,9 @@ def plan_text(
         portions = []
         for meal in sorted(by_day[day], key=lambda m: slot_order.index(m.slot)):
             slot = SLOT_NAMES.get(meal.slot, meal.slot)
+            if meal.free:
+                lines.append(f"- {slot}: pasto libero, fuori dal piano")
+                continue
             if meal.recipe is None and not meal.components:
                 lines.append(
                     f"- {slot}: nessuna ricetta" + (f" ({meal.note})" if meal.note else "")

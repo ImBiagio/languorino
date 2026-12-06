@@ -381,7 +381,7 @@ class PlannedMealView(APIView):
                 meal.refresh_from_db()
             else:
                 meal.recipe = recipe
-                meal.note = "" if meal.recipe else _("Pasto libero.")
+                meal.note = "" if meal.recipe else _("Nessuna ricetta.")
                 # Le dosi della dieta erano per il piatto di prima.
                 meal.diet_portion = ""
                 meal.diet_foods = []

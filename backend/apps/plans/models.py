@@ -19,6 +19,9 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.models import BaseModel
 from apps.profiles.models import MealSlot
 
+# I pasti che si possono fare liberi (ADR 0030).
+FREE_SLOTS = {MealSlot.LUNCH, MealSlot.DINNER}
+
 
 class PrepMode(models.TextChoices):
     NONE = "none", _("Cucino al momento")
@@ -109,6 +112,11 @@ class PlannedMeal(models.Model):
     # Perche' il pasto e' vuoto o e' stato cambiato (mostrato all'utente).
     note = models.CharField(max_length=200, blank=True)
     eaten = models.BooleanField(default=False)
+    # Pasto libero (ADR 0030): un pranzo o una cena fuori dal piano (al
+    # ristorante, da amici). Alimenti e ricetta restano salvati per tornare
+    # indietro, ma il pasto esce da spesa, Scontrino, frequenze e "cosa
+    # cucini". Default anche nel DB per i container vecchi durante un deploy.
+    free = models.BooleanField(default=False, db_default=False)
     # Con il piano del nutrizionista: le dosi a persona secondo la dieta,
     # scritte dall'LLM per ogni pasto ("45 g riso, 150 g merluzzo, ..."). Valgono
     # anche quando la ricetta non ha quantita' (molte dei ricettari PDF).

@@ -30,6 +30,7 @@ export function HomePage() {
     (meal) =>
       meal.cooked_on === today &&
       meal.date !== today &&
+      !meal.free &&
       (meal.recipe || meal.components.length > 0),
   )
   const restrictions =
