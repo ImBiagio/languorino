@@ -12,6 +12,7 @@ from .views import (
     PlanCurrentView,
     PlanDetailView,
     PlanListView,
+    PlannedMealEstimateView,
     PlannedMealIdeasView,
     PlannedMealSwapsView,
     PlannedMealView,
@@ -45,6 +46,11 @@ urlpatterns = [
         "plans/<uuid:pk>/meals/<int:meal_id>/swaps",
         PlannedMealSwapsView.as_view(),
         name="plan-meal-swaps",
+    ),
+    path(
+        "plans/<uuid:pk>/meals/<int:meal_id>/estimate",
+        PlannedMealEstimateView.as_view(),
+        name="plan-meal-estimate",
     ),
     path(
         "plans/<uuid:pk>/meals/<int:meal_id>/suggestions/<int:index>/write",

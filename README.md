@@ -27,7 +27,11 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
 3. **Cambia un alimento** se non ti torna (matita del pasto; il libro accanto
    è per la ricetta): sotto ogni alimento ci sono gli altri della stessa voce
    del piano ("Pesce bianco: merluzzo, sogliola, orata") e le sostituzioni, con
-   la grammatura già fatta, e il cambio vale anche per il pranzo-avanzo. Con
+   la grammatura già fatta (anche per le uova a pezzi). Se scrivi a mano un
+   altro alimento la quantità si riempie da sola: dal piano se lo pesa,
+   altrimenti una stima dell'AI detta come stima
+   ([ADR 0032](docs/decisions/0032-quantita-stimata-per-un-alimento-scritto.md)).
+   Il cambio vale anche per il pranzo-avanzo. Con
    "la sera cucino anche il pranzo dopo" il pranzo è lo stesso piatto della
    cena ma con le grammature del pranzo, calcolate dalle tabelle del piano
    (come quelle di ogni pasto)

@@ -25,6 +25,7 @@ from apps.recipes.models import Recipe, RecipeIngredient
 
 from .ask import MAX_MESSAGE_CHARS as ASK_MAX_MESSAGE_CHARS
 from .ask import MAX_MESSAGES as ASK_MAX_MESSAGES
+from .estimate import ai_quantity, plan_quantity
 from .foods import updated_diet_foods
 from .generation import Component, Guard, clean_components, nutritionist_of
 from .models import MealPlan, NutritionistPlan, PlannedMeal, PlanShare, current_plan
@@ -444,6 +445,45 @@ class PlannedMealSwapsView(APIView):
             for component in meal.components or []
         ]
         return Response({"swaps": swaps})
+
+
+class EstimateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=80)
+    # L'alimento del pasto che la riga sostituisce (indice in components).
+    replaces = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+
+
+class PlannedMealEstimateView(APIView):
+    """Quanto mettere di un alimento scritto a mano nel pasto (ADR 0032): dal
+    piano se lo pesa (``source: "plan"``), altrimenti una stima dell'AI
+    (``source: "ai"``) o niente (``source: null``)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=EstimateSerializer, responses={200: dict})
+    def post(self, request, pk, meal_id):
+        meal = get_object_or_404(
+            PlannedMeal.objects.select_related("plan"),
+            pk=meal_id,
+            plan_id=pk,
+            plan__owner=request.user,
+        )
+        body = EstimateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        name = " ".join(body.validated_data["name"].split())
+        components = meal.components or []
+        index = body.validated_data.get("replaces")
+        replaced = components[index] if index is not None and index < len(components) else None
+        rules = _meal_rules(meal)
+        problem = Guard(request.user, rules.get("avoid_foods", [])).problem(name)
+        if problem:
+            return Response({"quantity": None, "unit": "", "source": None, "problem": problem})
+        if found := plan_quantity(name, rules, meal.slot, replaced):
+            return Response({**found, "source": "plan", "note": ""})
+        others = [item for item in components if item is not replaced]
+        if guess := ai_quantity(name, rules, meal.slot, replaced, others, user=request.user):
+            return Response({**guess, "source": "ai"})
+        return Response({"quantity": None, "unit": "", "source": None, "note": ""})
 
 
 class SuggestionWriteView(APIView):

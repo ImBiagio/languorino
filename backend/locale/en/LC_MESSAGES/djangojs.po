@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 09:45+0100\n"
+"POT-Creation-Date: 2026-12-06 11:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1369,6 +1369,19 @@ msgstr "Search your cookbook"
 
 msgid "Togli la ricetta"
 msgstr "Remove the recipe"
+
+msgid "Stimo la quantità…"
+msgstr "Estimating the quantity…"
+
+msgid "Quantità dal piano del nutrizionista."
+msgstr "Quantity from the nutritionist's plan."
+
+#, javascript-format
+msgid "Stima dell’AI, non del nutrizionista: %s"
+msgstr "AI estimate, not from the nutritionist: %s"
+
+msgid "Il piano non lo nomina: controlla tu la quantità."
+msgstr "The plan doesn't mention it: check the quantity yourself."
 
 msgid "Quantità"
 msgstr "Quantity"

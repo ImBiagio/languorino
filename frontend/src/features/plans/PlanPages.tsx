@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Fragment, createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 
@@ -8,6 +8,7 @@ import {
   useBooks,
   useCurrentPlan,
   useDeletePlan,
+  useEstimateFood,
   keys,
   useJob,
   useMealIdeas,
@@ -46,6 +47,7 @@ import {
 } from '../../components/ui'
 import { gettext, interpolate, ngettext } from '../../lib/i18n'
 import type {
+  FoodEstimate,
   MealComponent,
   MealPlanDetail,
   PlannedMeal,
@@ -1226,7 +1228,15 @@ type FoodRow = {
   unit: (typeof FOOD_UNITS)[number]
   /** L'alimento del pasto da cui viene la riga: i suoi equivalenti. */
   from: number | null
+  /** Il nome (minuscolo) per cui la quantità è già decisa: dal piano, da un
+   * chip, scritta a mano o già chiesta. Se il nome cambia si stima di nuovo. */
+  known: string
+  /** Da dove viene la quantità stimata, mentre la si chiede o dopo. */
+  hint?: { loading: true } | ({ loading?: false } & FoodEstimate)
 }
+
+// Quanto aspettare dopo l'ultima lettera prima di stimare la quantità.
+const ESTIMATE_DELAY_MS = 700
 
 function toRow(component: MealComponent, index: number): FoodRow {
   return {
@@ -1235,7 +1245,37 @@ function toRow(component: MealComponent, index: number): FoodRow {
     quantity: component.quantity === null ? '' : String(component.quantity).replace('.', ','),
     unit: component.unit === '' ? 'g' : component.unit,
     from: index,
+    known: component.name.trim().toLowerCase(),
   }
+}
+
+/** Da dove viene la quantità di un alimento scritto a mano (ADR 0032). */
+function EstimateHint({ hint }: { hint: NonNullable<FoodRow['hint']> }) {
+  const [icon, text, tone] = hint.loading
+    ? ['hourglass_empty', gettext('Stimo la quantità…'), '']
+    : hint.problem
+      ? ['block', hint.problem, 'text-error']
+      : hint.source === 'plan'
+        ? ['check', gettext('Quantità dal piano del nutrizionista.'), '']
+        : hint.source === 'ai'
+          ? [
+              'auto_awesome',
+              interpolate(gettext('Stima dell’AI, non del nutrizionista: %s'), [hint.note ?? '']),
+              '',
+            ]
+          : ['info', gettext('Il piano non lo nomina: controlla tu la quantità.'), '']
+  return (
+    <p
+      className={clsx(
+        'mt-1.5 flex items-start gap-1 px-1 text-body-small',
+        tone || 'text-on-surface-variant',
+      )}
+      aria-live="polite"
+    >
+      <Icon name={icon} size={16} className="mt-0.5 shrink-0" />
+      {text}
+    </p>
+  )
 }
 
 /**
@@ -1268,6 +1308,50 @@ function FoodsEditor({
   )
   const change = (key: number, patch: Partial<FoodRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)))
+
+  // Un alimento scritto a mano: appena si smette di scrivere la quantità si
+  // riempie da sola, dal piano o con una stima dell'AI (ADR 0032).
+  const estimate = useEstimateFood(plan.id, meal.id).mutateAsync
+  const timers = useRef(new Map<number, number>())
+  useEffect(() => {
+    const pending = timers.current
+    for (const row of rows) {
+      window.clearTimeout(pending.get(row.key))
+      pending.delete(row.key)
+      const name = row.name.trim()
+      if (!name || name.toLowerCase() === row.known) continue
+      const timer = window.setTimeout(() => {
+        change(row.key, { known: name.toLowerCase(), hint: { loading: true } })
+        estimate({ name, replaces: row.from })
+          .then((result) =>
+            setRows((current) =>
+              current.map((r) => {
+                // Cambiato di nuovo, o la quantità scritta a mano nel frattempo.
+                if (r.key !== row.key || r.name.trim() !== name || !r.hint?.loading) return r
+                if (result.source === null) return { ...r, hint: result }
+                return {
+                  ...r,
+                  quantity:
+                    result.quantity === null ? '' : String(result.quantity).replace('.', ','),
+                  unit: result.unit === '' ? r.unit : result.unit,
+                  hint: result,
+                }
+              }),
+            ),
+          )
+          .catch(() =>
+            setRows((current) =>
+              current.map((r) => (r.key === row.key && r.hint?.loading ? { ...r, hint: undefined } : r)),
+            ),
+          )
+      }, ESTIMATE_DELAY_MS)
+      pending.set(row.key, timer)
+    }
+  }, [rows, estimate])
+  useEffect(() => {
+    const pending = timers.current
+    return () => pending.forEach((timer) => window.clearTimeout(timer))
+  }, [])
   const filled = rows.filter((row) => row.name.trim())
 
   const save = async () => {
@@ -1314,7 +1398,12 @@ function FoodsEditor({
                       placeholder={gettext('a volontà')}
                       value={row.quantity}
                       onChange={(event) =>
-                        change(row.key, { quantity: event.target.value.replace(/[^\d.,]/g, '') })
+                        change(row.key, {
+                          quantity: event.target.value.replace(/[^\d.,]/g, ''),
+                          // Scritta a mano: vale quella, niente stima.
+                          known: row.name.trim().toLowerCase(),
+                          hint: undefined,
+                        })
                       }
                     />
                   </label>
@@ -1324,7 +1413,11 @@ function FoodsEditor({
                       className="field-input"
                       value={row.unit}
                       onChange={(event) =>
-                        change(row.key, { unit: event.target.value as FoodRow['unit'] })
+                        change(row.key, {
+                          unit: event.target.value as FoodRow['unit'],
+                          known: row.name.trim().toLowerCase(),
+                          hint: undefined,
+                        })
                       }
                     >
                       {FOOD_UNITS.map((unit) => (
@@ -1342,6 +1435,7 @@ function FoodsEditor({
                   onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
                 />
               </div>
+              {row.hint && <EstimateHint hint={row.hint} />}
               {swaps.length > 0 && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
                   <span className="text-body-small text-on-surface-variant">
@@ -1358,6 +1452,8 @@ function FoodsEditor({
                           name: swap.name,
                           quantity: String(swap.quantity).replace('.', ','),
                           unit: swap.unit === '' ? 'g' : swap.unit,
+                          known: swap.name.trim().toLowerCase(),
+                          hint: undefined,
                         })
                       }
                     />
@@ -1382,7 +1478,7 @@ function FoodsEditor({
         onClick={() => {
           setRows((current) => [
             ...current,
-            { key: nextKey, name: '', quantity: '', unit: 'g', from: null },
+            { key: nextKey, name: '', quantity: '', unit: 'g', from: null, known: '' },
           ])
           setNextKey(nextKey + 1)
         }}
