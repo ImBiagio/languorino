@@ -851,6 +851,51 @@ function Suggestions({ meal, onOpen }: { meal: PlannedMeal; onOpen?: () => void 
 
 /* ---------------------------------------------------------- cosa cucini ---- */
 
+/**
+ * Cosa fa di due pasti lo stesso piatto: gli alimenti, non le grammature (la
+ * cena e il suo pranzo-avanzo hanno quelle del proprio pasto nel piano).
+ */
+export function dishKey(meal: PlannedMeal): string {
+  return meal.components
+    .map((item) => item.name.trim().toLowerCase())
+    .sort()
+    .join('|')
+}
+
+/** Le quantità da cucinare per un piatto: ogni pasto con le sue grammature e porzioni. */
+function cookLines(meals: PlannedMeal[]): PortionLine[] {
+  const lines = new Map<string, PortionLine>()
+  const sum = (a: string | null | undefined, b: string, servings: number) =>
+    String((a == null ? 0 : Number(a)) + Number(b) * servings)
+  for (const meal of meals) {
+    for (const line of meal.portion ?? []) {
+      const key = `${line.name.trim().toLowerCase()}|${line.unit}`
+      const current = lines.get(key)
+      if (!current) {
+        lines.set(key, {
+          ...line,
+          quantity: line.quantity === null ? null : sum(null, line.quantity, meal.servings),
+          approx: line.approx && {
+            ...line.approx,
+            quantity: sum(null, line.approx.quantity, meal.servings),
+          },
+        })
+        continue
+      }
+      if (current.quantity !== null && line.quantity !== null) {
+        current.quantity = sum(current.quantity, line.quantity, meal.servings)
+      }
+      if (current.approx && line.approx && current.approx.unit === line.approx.unit) {
+        current.approx = {
+          ...current.approx,
+          quantity: sum(current.approx.quantity, line.approx.quantity, meal.servings),
+        }
+      }
+    }
+  }
+  return [...lines.values()]
+}
+
 export function CookView({
   plan,
   days,
@@ -874,7 +919,7 @@ export function CookView({
       if (!visible.has(meal.date) || meal.free) continue
       let key: string
       if (meal.components.length) {
-        key = `c:${JSON.stringify(meal.components)}:${meal.recipe?.id ?? ''}`
+        key = `c:${dishKey(meal)}:${meal.recipe?.id ?? ''}`
       } else if (meal.recipe) {
         key = `r:${meal.recipe.id}`
       } else {
@@ -964,11 +1009,7 @@ export function CookView({
                         ])}
                       </p>
                       {byIngredients || !item.meal.diet_portion ? (
-                        <Portion
-                          lines={item.meal.portion ?? []}
-                          factor={item.servings}
-                          label={gettext('Da cucinare:')}
-                        />
+                        <Portion lines={cookLines(item.for)} label={gettext('Da cucinare:')} />
                       ) : (
                         <DietPortion text={item.meal.diet_portion} />
                       )}
@@ -1225,7 +1266,7 @@ function FoodsEditor({
       other.id !== meal.id &&
       other.cooked_on === meal.cooked_on &&
       (MAIN_SLOTS.has(meal.slot) ? MAIN_SLOTS.has(other.slot) : other.slot === meal.slot) &&
-      JSON.stringify(other.components) === JSON.stringify(meal.components),
+      dishKey(other) === dishKey(meal),
   )
   const change = (key: number, patch: Partial<FoodRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)))

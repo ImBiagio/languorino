@@ -27,7 +27,10 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
 3. **Cambia un alimento** se non ti torna (matita del pasto; il libro accanto
    è per la ricetta): sotto ogni alimento ci sono gli altri della stessa voce
    del piano ("Pesce bianco: merluzzo, sogliola, orata") e le sostituzioni, con
-   la grammatura già fatta, e il cambio vale anche per il pranzo-avanzo. La
+   la grammatura già fatta, e il cambio vale anche per il pranzo-avanzo. Con
+   "la sera cucino anche il pranzo dopo" il pranzo è lo stesso piatto della
+   cena ma con le grammature del pranzo del piano
+   ([ADR 0031](docs/decisions/0031-pranzo-avanzo-con-le-grammature-del-pranzo.md)). La
    stessa proteina sta al massimo in 2 piatti a settimana. Gli alimenti di colazione e merenda (yogurt, frutta secca)
    non finiscono mai a pranzo e cena.
 

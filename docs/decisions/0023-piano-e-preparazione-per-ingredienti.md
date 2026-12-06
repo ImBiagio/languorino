@@ -34,7 +34,8 @@ i suggerimenti. Il codice poi:
 - toglie gli alimenti delle allergie, delle intolleranze e da evitare
   (`Guard`, sui nomi e sul catalogo, come per le ricette);
 - riempie i pasti saltati con un pasto dello stesso tipo;
-- copia nel pranzo-avanzo la cena della sera prima;
+- copia nel pranzo-avanzo la cena della sera prima (dal 2026-12-06 con le
+  grammature del pranzo, ADR 0031);
 - **conta le frequenze sui pasti**, con l'avanzo che conta come la sua cena.
   Se non tornano, fa una seconda chiamata che cambia solo i pasti che servono.
   Quello che resta fuori diventa una nota sul pasto, e la pagina mostra

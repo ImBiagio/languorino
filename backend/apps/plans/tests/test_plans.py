@@ -551,10 +551,17 @@ def test_la_sera_cucino_anche_il_pranzo_dopo(
     user, api, cookbook, gemini, django_capture_on_commit_callbacks
 ):
     dinner = [{"name": "riso", "quantity": 80, "unit": "g"}]
+    # Stesso piatto, grammature del pranzo del piano (2026-12-06).
+    lunch = [{"name": "riso", "quantity": 60, "unit": "g"}]
 
     def pick(c, slot, day, wait):
         if slot == "dinner":
-            return {"components": dinner, "recipes": [c["Zuppa di ceci"]], "weekly": ["legumi"]}
+            return {
+                "components": dinner,
+                "lunch_components": lunch,
+                "recipes": [c["Zuppa di ceci"]],
+                "weekly": ["legumi"],
+            }
         return {}
 
     gemini["pick"] = pick
@@ -565,7 +572,8 @@ def test_la_sera_cucino_anche_il_pranzo_dopo(
     assert "fa anche il pranzo di domani" in week and "contano DUE volte" in week
     plan = MealPlan.objects.get()
     tuesday = plan.meals.get(date=MONDAY + timedelta(1), slot="lunch")
-    assert tuesday.components == dinner and tuesday.cooked_on == MONDAY
+    assert tuesday.components == lunch and tuesday.cooked_on == MONDAY
+    assert "lunch_components" in week
     assert tuesday.note.startswith("Avanzo della cena di ieri")
     assert tuesday.suggestions == [{"recipe": str(cookbook["ceci"].id)}]
     # Le frequenze si contano sui pasti: 6 cene-avanzo valgono 12, piu' l'ultima cena.
@@ -576,8 +584,54 @@ def test_la_sera_cucino_anche_il_pranzo_dopo(
     response = api(user).patch(url, {"recipe_id": str(cookbook["ceci"].id)}, format="json")
     assert response.status_code == 200, response.data
     tuesday.refresh_from_db()
-    assert tuesday.recipe_id == cookbook["ceci"].id and tuesday.components == dinner
+    assert tuesday.recipe_id == cookbook["ceci"].id and tuesday.components == lunch
     assert plan.meals.get(date=MONDAY + timedelta(1), slot="dinner").recipe_id is None
+
+    # Cambiare gli alimenti della cena vale per il pranzo, con le sue grammature:
+    # il riso cresce in proporzione, l'alimento nuovo prende quella scritta.
+    more = [
+        {"name": "riso", "quantity": 100, "unit": "g"},
+        {"name": "zucchine", "quantity": 200, "unit": "g"},
+    ]
+    response = api(user).patch(url, {"components": more}, format="json")
+    assert response.status_code == 200, response.data
+    tuesday.refresh_from_db()
+    assert tuesday.components == [{**more[0], "quantity": 75}, more[1]]
+    # Solo la grammatura delle zucchine cambia a cena: quella del pranzo segue.
+    response = api(user).patch(
+        url, {"components": [more[0], {**more[1], "quantity": 300}]}, format="json"
+    )
+    tuesday.refresh_from_db()
+    assert tuesday.components == [{**more[0], "quantity": 75}, {**more[1], "quantity": 300}]
+    # Dal pranzo vale lo stesso: il riso rimasto com'era non tocca la cena, le
+    # zucchine dimezzate dimezzano anche quelle della cena.
+    lunch_url = f"{PLANS}/{plan.id}/meals/{tuesday.id}"
+    api(user).patch(
+        lunch_url,
+        {"components": [{**more[0], "quantity": 75}, {**more[1], "quantity": 150}]},
+        format="json",
+    )
+    monday_dinner.refresh_from_db()
+    assert monday_dinner.components == [more[0], {**more[1], "quantity": 150}]
+
+
+def test_pranzo_avanzo_della_settimana_prima(
+    user, api, cookbook, gemini, django_capture_on_commit_callbacks
+):
+    """Il pranzo del primo giorno della seconda settimana e' l'avanzo
+    dell'ultima cena della prima: le grammature del pranzo restano sulla cena."""
+    dinner = [{"name": "farro", "quantity": 90, "unit": "g"}]
+    lunch = [{"name": "farro", "quantity": 70, "unit": "g"}]
+    gemini["pick"] = lambda c, slot, day, wait: (
+        {"components": dinner, "lunch_components": lunch} if slot == "dinner" else {}
+    )
+    _create(api, user, django_capture_on_commit_callbacks, prep_mode="evening_before", days=14)
+    plan = MealPlan.objects.get()
+    assert plan.meals.count() == 28
+    last = plan.meals.get(date=MONDAY + timedelta(6), slot="dinner")
+    assert last.leftover_components == lunch
+    second_monday = plan.meals.get(date=MONDAY + timedelta(7), slot="lunch")
+    assert second_monday.components == lunch and second_monday.cooked_on == last.date
 
 
 def test_cambio_un_alimento_del_pasto(

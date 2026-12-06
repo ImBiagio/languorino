@@ -304,6 +304,32 @@ def _meal_rules(meal: PlannedMeal) -> dict:
     return nutritionist.rules if nutritionist else {}
 
 
+def dish_quantities(before: list[dict], after: list[dict], other: PlannedMeal) -> list[dict]:
+    """Gli alimenti cambiati in un pasto, per un altro pasto dello stesso
+    piatto con le sue grammature (il pranzo-avanzo ha quelle del pranzo): un
+    alimento rimasto com'era tiene la grammatura dell'altro; uno cambiato di
+    grammatura cambia in proporzione; uno nuovo prende quella scritta."""
+    old = {normalize(item["name"]): item for item in before}
+    theirs = {normalize(item["name"]): item for item in other.components}
+    out = []
+    for item in after:
+        key = normalize(item["name"])
+        was, their = old.get(key), theirs.get(key)
+        if was is None or their is None or their["unit"] != was["unit"]:
+            out.append(item)
+        elif item["quantity"] == was["quantity"] and item["unit"] == was["unit"]:
+            out.append({**item, "quantity": their["quantity"], "unit": their["unit"]})
+        elif None in (item["quantity"], was["quantity"], their["quantity"]) or (
+            item["unit"] != was["unit"]
+        ):
+            out.append(item)
+        else:
+            quantity = round(item["quantity"] * their["quantity"] / was["quantity"], 1)
+            quantity = int(quantity) if quantity == int(quantity) else quantity
+            out.append({**item, "quantity": quantity})
+    return out
+
+
 def change_components(meal: PlannedMeal, raw, user) -> None:
     """Gli alimenti del pasto cambiati a mano (ADR 0023): valgono per tutto il
     piatto, come la ricetta approvata (la cena e il pranzo-avanzo), e le
@@ -334,11 +360,11 @@ def change_components(meal: PlannedMeal, raw, user) -> None:
     # Con le sole grammature cambiate restano.
     names = {normalize(item["name"]) for item in components}
     renamed = {normalize(item["name"]) for item in meal.components} != names
+    before = list(meal.components)
     for other in same_dish(meal):
-        other.diet_foods = updated_diet_foods(
-            other.diet_foods, other.components, components, weekly
-        )
-        other.components = components
+        mine = components if other.pk == meal.pk else dish_quantities(before, components, other)
+        other.diet_foods = updated_diet_foods(other.diet_foods, other.components, mine, weekly)
+        other.components = mine
         if renamed:
             other.suggestions = []
             other.recipe = None

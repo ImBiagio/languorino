@@ -14,7 +14,6 @@ prep, avanzi) si approva insieme: ``same_dish``.
 
 from __future__ import annotations
 
-from django.db.models import QuerySet
 from django.utils.translation import gettext as _
 
 from apps.ai.client import AIError, generate
@@ -26,6 +25,7 @@ from .generation import (
     DIFFICULTY_NAMES,
     MAIN_SLOTS,
     components_text,
+    dish_signature,
     nutritionist_of,
     user_profile_summary,
 )
@@ -48,17 +48,19 @@ NON deve contenere in nessun modo: {forbidden}.{avoid}
 Rispondi solo col JSON della ricetta; "inferred" vuoto; tag in italiano (1-3)."""
 
 
-def same_dish(meal: PlannedMeal) -> QuerySet:
+def same_dish(meal: PlannedMeal) -> list[PlannedMeal]:
     """I pasti dello stesso piatto: stesso giorno di cottura e stessi alimenti
-    (la cena e il pranzo-avanzo, i pasti di una sessione di meal prep)."""
+    (la cena e il pranzo-avanzo, i pasti di una sessione di meal prep). Le
+    grammature possono essere diverse: ogni pasto ha quelle del suo piano."""
     meals = PlannedMeal.objects.filter(plan_id=meal.plan_id, cooked_on=meal.cooked_on)
     if not meal.components:
-        return meals.filter(pk=meal.pk)
+        return list(meals.filter(pk=meal.pk))
     if meal.slot in MAIN_SLOTS:
         meals = meals.filter(slot__in=MAIN_SLOTS)
     else:
         meals = meals.filter(slot=meal.slot)
-    return meals.filter(components=meal.components)
+    signature = dish_signature(meal.components)
+    return [other for other in meals if dish_signature(other.components) == signature]
 
 
 def write_suggestion(meal: PlannedMeal, index: int, language: str = "it") -> Recipe:

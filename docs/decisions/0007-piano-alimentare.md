@@ -63,6 +63,9 @@ cena (`combined_meal_text`), così i due pasti insieme portano le grammature
 di tutti e due. Costo accettato: le grammature sono approssimate, non quelle
 esatte di ciascun pasto.
 
+**Superato il 2026-12-06 da ADR 0031:** stesso piatto, ma il pranzo-avanzo ha
+le grammature del pranzo e la cena quelle della cena.
+
 **Aggiornamento 2026-11-11, grammature, percentuale e cambio pasto:**
 - Ogni pasto del piano porta `portion`: per ingrediente quanto mangia una
   persona (la ricetta divisa per le sue porzioni), senza "q.b." e
