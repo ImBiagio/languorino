@@ -533,7 +533,7 @@ export interface PlannedMeal {
   /** Perche' il pasto e' vuoto o e' stato cambiato. */
   note: string
   eaten: boolean
-  /** Pasto libero (pranzo o cena fuori dal piano): fuori da spesa, frequenze e
+  /** Pasto libero (fuori dal piano): fuori da spesa, frequenze e
    * "cosa cucini"; alimenti e ricetta restano per tornare indietro. */
   free: boolean
   /** Quanto mangia una persona: gli alimenti del piano o, nei piani di prima,

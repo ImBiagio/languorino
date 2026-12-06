@@ -1200,13 +1200,11 @@ function ChangeMealDialog({
                 {gettext('Togli la ricetta')}
               </button>
             )}
-            {/* Pranzo o cena fuori dal piano (ADR 0030): al ristorante, da amici. */}
-            {MAIN_SLOTS.has(meal.slot) && (
-              <button type="button" className="btn-text" onClick={() => save({ free: true })}>
-                <Icon name="local_dining" size={20} />
-                {gettext('Pasto libero')}
-              </button>
-            )}
+            {/* Un pasto fuori dal piano (ADR 0030): al ristorante, da amici, al bar. */}
+            <button type="button" className="btn-text" onClick={() => save({ free: true })}>
+              <Icon name="local_dining" size={20} />
+              {gettext('Pasto libero')}
+            </button>
           </div>
           <button type="button" className="btn-text" onClick={onClose}>
             {gettext('Chiudi')}

@@ -695,7 +695,7 @@ def test_cambio_un_alimento_del_pasto(
 
 
 def test_pasto_libero(user, api, cookbook, gemini, django_capture_on_commit_callbacks):
-    """Un pranzo o una cena fuori dal piano: esce dalla spesa e dalla chat, ma
+    """Un pasto fuori dal piano: esce dalla spesa e dalla chat, ma
     alimenti e suggerimenti restano per tornare indietro (ADR 0030)."""
     from apps.plans.ask import plan_text
     from apps.shopping.aggregate import plan_meals
@@ -723,9 +723,10 @@ def test_pasto_libero(user, api, cookbook, gemini, django_capture_on_commit_call
     assert response.data["free"] is False
     assert plan_meals(plan, *week).count() == before
 
-    # Colazione e spuntini restano nel piano.
-    PlannedMeal.objects.filter(pk=dinner.pk).update(slot="breakfast")
-    assert api(user).patch(url, {"free": True}, format="json").status_code == 400
+    # Vale per ogni pasto, anche gli spuntini.
+    PlannedMeal.objects.filter(pk=dinner.pk).update(slot="afternoon_snack")
+    response = api(user).patch(url, {"free": True}, format="json")
+    assert response.status_code == 200 and response.data["free"] is True
 
 
 def test_pranzi_avanzo_solo_la_sera_prima(user, cookbook):

@@ -42,8 +42,8 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
 
    ![Cosa cucini: un piatto per la cena e il pranzo dopo](docs/media/preparazione-cosa-cucini.jpg)
 
-   **Pasto libero**: un pranzo o una cena che mangi fuori (ristorante, amici)
-   lo segni dal libro del pasto. Esce dalla spesa, da Scontrino e dalle
+   **Pasto libero**: un pasto che mangi fuori (ristorante, amici, un cornetto
+   al bar) lo segni dal libro del pasto. Esce dalla spesa, da Scontrino e dalle
    frequenze; "Torna al piano" lo rimette com'era
    ([ADR 0030](docs/decisions/0030-pasto-libero.md)).
 

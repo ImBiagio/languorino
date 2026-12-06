@@ -1,6 +1,6 @@
 # 0030 — Pasto libero
 
-Un pranzo o una cena del piano si può segnare come **pasto libero**
+Un pasto del piano si può segnare come **pasto libero**
 (`PlannedMeal.free`, migrazione `plans.0008`): dal dialog del pasto
 ("Pasto libero"), si torna indietro con "Torna al piano". Il pasto libero:
 
@@ -12,8 +12,9 @@ Un pranzo o una cena del piano si può segnare come **pasto libero**
 - tiene alimenti, suggerimenti e ricetta approvata, così "Torna al piano" lo
   rimette com'era senza rigenerare niente.
 
-Solo pranzo e cena (`FREE_SLOTS`, 400 sugli altri): colazione e spuntini sono
-piccoli e fissi. Nei piani di prima, fatti di sole ricette, togliere la ricetta
+Vale per ogni pasto: all'inizio solo pranzo e cena, dal 2026-12-06 (su
+richiesta dell'utente) anche colazione e spuntini, che si mangiano fuori come
+gli altri (un cornetto al bar). Nei piani di prima, fatti di sole ricette, togliere la ricetta
 non si chiama più "Pasto libero" ma "Togli la ricetta" (nota "Nessuna ricetta.").
 
 **Perché:** si mangia fuori (ristorante, da amici) e il piano deve saperlo per

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 09:45+0100\n"
+"POT-Creation-Date: 2026-12-06 10:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -154,11 +154,11 @@ msgstr "Queued"
 msgid "In lavorazione"
 msgstr "In progress"
 
-#: apps/jobs/models.py:35 apps/plans/models.py:162
+#: apps/jobs/models.py:35 apps/plans/models.py:163
 msgid "Da rivedere"
 msgstr "To review"
 
-#: apps/jobs/models.py:36 apps/plans/models.py:163
+#: apps/jobs/models.py:36 apps/plans/models.py:164
 msgid "Confermato"
 msgstr "Confirmed"
 
@@ -196,9 +196,9 @@ msgid "Lavoro sconosciuto."
 msgstr "Unknown job."
 
 #: apps/jobs/views.py:83 apps/kitchen/views.py:45 apps/plans/ask_live.py:94
-#: apps/plans/views.py:108 apps/plans/views.py:438 apps/plans/views.py:497
-#: apps/plans/views.py:527 apps/plans/views.py:606 apps/plans/views.py:637
-#: apps/plans/views.py:688 apps/plans/views.py:746 apps/profiles/live.py:156
+#: apps/plans/views.py:108 apps/plans/views.py:464 apps/plans/views.py:523
+#: apps/plans/views.py:553 apps/plans/views.py:632 apps/plans/views.py:663
+#: apps/plans/views.py:714 apps/plans/views.py:772 apps/profiles/live.py:156
 #: apps/profiles/views.py:131 apps/profiles/views.py:182
 #: apps/recipes/views.py:233 apps/recipes/views.py:344
 #: apps/recipes/views.py:448 apps/recipes/views.py:477
@@ -227,81 +227,81 @@ msgstr "At most %(n)d photos."
 msgid "Qui servono foto, non PDF."
 msgstr "Photos only here, not PDFs."
 
-#: apps/plans/generation.py:529
+#: apps/plans/generation.py:570
 #, python-format
 msgid "%(food)s %(times)s volta"
 msgid_plural "%(food)s %(times)s volte"
 msgstr[0] "%(food)s %(times)s time"
 msgstr[1] "%(food)s %(times)s times"
 
-#: apps/plans/generation.py:533
+#: apps/plans/generation.py:574
 #, python-format
 msgid "Oltre le frequenze del piano (%(rules)s a settimana)."
 msgstr "Over the plan's frequencies (%(rules)s a week)."
 
-#: apps/plans/generation.py:647
+#: apps/plans/generation.py:688
 #, python-format
 msgid "Tolto perché non puoi mangiarlo: %(foods)s."
 msgstr "Removed because you can't eat it: %(foods)s."
 
-#: apps/plans/generation.py:680
+#: apps/plans/generation.py:729
 msgid "Ripreso da un altro giorno della settimana: cambialo se vuoi."
 msgstr "Taken from another day of the week: change it if you like."
 
-#: apps/plans/generation.py:704
+#: apps/plans/generation.py:758
 msgid "Avanzo della cena di ieri."
 msgstr "Leftovers from last night's dinner."
 
-#: apps/plans/generation.py:881
+#: apps/plans/generation.py:941
 msgid "Nessuna proposta per questo pasto: componilo tu."
 msgstr "No proposal for this meal: put it together yourself."
 
-#: apps/plans/models.py:27
+#: apps/plans/models.py:23
 msgid "Cucino al momento"
 msgstr "I cook on the day"
 
-#: apps/plans/models.py:28
+#: apps/plans/models.py:24
 msgid "La sera cucino anche il pranzo del giorno dopo"
 msgstr "In the evening I also cook the next day's lunch"
 
-#: apps/plans/models.py:29
+#: apps/plans/models.py:25
 msgid "Cucino ogni 2 giorni"
 msgstr "I cook every 2 days"
 
-#: apps/plans/models.py:30
+#: apps/plans/models.py:26
 msgid "Cucino ogni 3 giorni"
 msgstr "I cook every 3 days"
 
-#: apps/plans/models.py:31
+#: apps/plans/models.py:27
 msgid "Domenica e mercoledì per tutta la settimana"
 msgstr "Sunday and Wednesday for the whole week"
 
-#: apps/plans/models.py:36
+#: apps/plans/models.py:32
 msgid "In preparazione"
 msgstr "Being prepared"
 
-#: apps/plans/models.py:37
+#: apps/plans/models.py:33
 msgid "Da attivare"
 msgstr "To activate"
 
-#: apps/plans/models.py:38
+#: apps/plans/models.py:34
 msgid "Attivo"
 msgstr "Active"
 
-#: apps/plans/models.py:39
+#: apps/plans/models.py:35
 msgid "Archiviato"
 msgstr "Archived"
 
-#: apps/plans/models.py:40 apps/recipes/models.py:158
+#: apps/plans/models.py:36 apps/recipes/models.py:158
 #: apps/recipes/models.py:190
 msgid "Interrotto"
 msgstr "Stopped"
 
-#: apps/plans/models.py:166
+#: apps/plans/models.py:167
 msgid "Dal nutrizionista"
 msgstr "From the nutritionist"
 
-#: apps/plans/models.py:167
+#: apps/plans/models.py:168
 msgid "Dalle linee guida"
 msgstr "From the guidelines"
 
@@ -334,27 +334,23 @@ msgstr "The plan lasts longer than that: repeat it every %(n)d weeks or more."
 msgid "Scegli almeno una fonte: il tuo ricettario o un ricettario PDF."
 msgstr "Choose at least one source: your cookbook or a PDF cookbook."
 
-#: apps/plans/serializers.py:162
-msgid "Il pasto libero vale solo per pranzo e cena."
-msgstr "Only lunch and dinner can be free meals."
-
-#: apps/plans/serializers.py:225
+#: apps/plans/serializers.py:218
 msgid "Da 1 a 50 porzioni."
 msgstr "From 1 to 50 servings."
 
-#: apps/plans/serializers.py:232
+#: apps/plans/serializers.py:225
 msgid "Non si può cucinare dopo averlo mangiato."
 msgstr "You can't cook it after eating it."
 
-#: apps/plans/serializers.py:359
+#: apps/plans/serializers.py:352
 msgid "Dai un nome al piano."
 msgstr "Give the plan a name."
 
-#: apps/plans/serializers.py:366
+#: apps/plans/serializers.py:359
 msgid "Regole non valide."
 msgstr "Invalid rules."
 
-#: apps/plans/serializers.py:373
+#: apps/plans/serializers.py:366
 msgid "La fine viene prima dell'inizio."
 msgstr "The end comes before the start."
 
@@ -388,15 +384,15 @@ msgstr "View the plan"
 msgid "Il tuo piano resta tuo: puoi crearne uno quando vuoi."
 msgstr "Your plan stays yours: you can create one whenever you like."
 
-#: apps/plans/suggestions.py:71
+#: apps/plans/suggestions.py:73
 msgid "Questo suggerimento non c'è più."
 msgstr "This suggestion is no longer there."
 
-#: apps/plans/suggestions.py:84
+#: apps/plans/suggestions.py:86
 msgid "Piatto del piano"
 msgstr "Dish from the plan"
 
-#: apps/plans/suggestions.py:111
+#: apps/plans/suggestions.py:113
 msgid "La ricetta scritta non andava bene per te. Riprova."
 msgstr "The recipe I wrote wasn't right for you. Try again."
 
@@ -420,41 +416,41 @@ msgstr "Only a draft or a stopped plan can be redone."
 msgid "Si può riprendere solo un piano interrotto."
 msgstr "Only a stopped plan can be resumed."
 
-#: apps/plans/views.py:313
+#: apps/plans/views.py:339
 msgid "Questo pasto non è fatto di alimenti."
 msgstr "This meal isn't made of foods."
 
-#: apps/plans/views.py:319
+#: apps/plans/views.py:345
 msgid "Serve almeno un alimento."
 msgstr "Add at least one food."
 
-#: apps/plans/views.py:328
+#: apps/plans/views.py:354
 #, python-format
 msgid "Non puoi mangiarlo: %(foods)s."
 msgstr "You can't eat it: %(foods)s."
 
-#: apps/plans/views.py:384
+#: apps/plans/views.py:410
 msgid "Nessuna ricetta."
 msgstr "No recipe."
 
-#: apps/plans/views.py:584
+#: apps/plans/views.py:610
 msgid "Serve almeno un pasto con le sue opzioni."
 msgstr "At least one meal with its options is needed."
 
-#: apps/plans/views.py:611
+#: apps/plans/views.py:637
 msgid "I file di questo piano non ci sono più: caricalo di nuovo."
 msgstr "This plan's files are gone: upload it again."
 
-#: apps/plans/views.py:697 apps/profiles/views.py:140
+#: apps/plans/views.py:723 apps/profiles/views.py:140
 msgid "Conversazione non valida."
 msgstr "Invalid conversation."
 
-#: apps/plans/views.py:706
+#: apps/plans/views.py:732
 msgid "Scrivi una domanda."
 msgstr "Write a question."
 
 #
-#: apps/plans/views.py:714
+#: apps/plans/views.py:740
 msgid "Manda una foto, non un PDF."
 msgstr "Send a photo, not a PDF."
 

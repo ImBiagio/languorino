@@ -191,8 +191,7 @@ piano si archivia.
 **PlannedMeal**: `plan`, `date`, `slot`, `recipe`, `servings`, `cooked_on`
 (data in cui si cucina: uguale a `date` se si cucina al momento, prima se
 viene dal prep), `prep_session` (FK facoltativa), `eaten` (bool, per il diario),
-`free` (pasto libero: pranzo o cena fuori dal piano, fuori da spesa e
-frequenze, ADR 0030).
+`free` (pasto libero: fuori dal piano, da spesa e frequenze, ADR 0030).
 Dalla preparazione per ingredienti (ADR 0023) il pasto è `components` (gli
 alimenti a persona: `name`, `quantity`, `unit` g/ml/pz, quantità nulla = a
 volontà), `suggestions` (fino a due ricette suggerite `{recipe}` o idee

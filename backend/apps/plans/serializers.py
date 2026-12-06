@@ -13,7 +13,7 @@ from apps.recipes.serializers import RecipeListSerializer
 from apps.shopping.aggregate import TO_BASE
 
 from .foods import prepared_weekly
-from .models import FREE_SLOTS, MealPlan, NutritionistPlan, PlannedMeal, PrepMode
+from .models import MealPlan, NutritionistPlan, PlannedMeal, PrepMode
 from .nutritionist import NutritionistRules, clean_rules
 
 ALLOWED_DAYS = (7, 14, 21, 28)
@@ -154,13 +154,6 @@ class PlannedMealSerializer(serializers.ModelSerializer):
             "diet_foods",
             "suggestions",
         ]
-
-    def validate_free(self, value: bool) -> bool:
-        # Libero si fa un pranzo o una cena: colazione e spuntini sono piccoli
-        # e fissi, toglierli dal piano non serve.
-        if value and self.instance is not None and self.instance.slot not in FREE_SLOTS:
-            raise serializers.ValidationError(_("Il pasto libero vale solo per pranzo e cena."))
-        return value
 
     def get_suggestions(self, meal: PlannedMeal) -> list[dict]:
         """Le ricette suggerite: quelle vere con la card, le idee col titolo.
