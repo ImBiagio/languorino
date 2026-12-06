@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from apps.plans.nutritionist import slot_portions, slot_quantities
+from apps.plans.nutritionist import equivalents_for, slot_portions, slot_quantities
 
 # Un piano con pranzo e cena diversi: a pranzo cereali e legumi, a cena
 # proteine e pane; le stesse proteine pesano di piu' a cena.
@@ -37,6 +37,7 @@ RULES = {
                 "160 g Carne di manzo o vitello",
                 "210 g Pesce bianco: merluzzo, sogliola, orata...",
                 "50 g Parmigiano",
+                "180 g (oppure 3 Uova) Uova di gallina - intero",
             ],
         },
         {
@@ -47,6 +48,7 @@ RULES = {
                 "230 g Carne di manzo o vitello",
                 "230 g Legumi secchi, bolliti e scolati",
                 "70 g Parmigiano",
+                "180 g (oppure 3 Uova) Uova di gallina - intero",
             ],
         },
         {
@@ -114,3 +116,27 @@ def test_cena_che_parte_dal_pranzo():
     assert dinner == [g("riso", 50), g("ceci lessati", 230), ZUCCHINE]
     lunch = slot_quantities(dinner, RULES, "dinner", "lunch")
     assert lunch == [g("riso", 90), g("ceci lessati", 170), ZUCCHINE]
+
+
+def test_uova_a_pezzi_hanno_le_sostituzioni():
+    """2026-12-06: per le uova nessuna proposta, ne' a pezzi ne' a grammi
+    ("Uova di gallina - intero" non era "uova", e 3 pz non erano i 180 g)."""
+    for eggs in ({"name": "uova", "quantity": 3, "unit": "pz"}, g("uova", 180)):
+        names = {item["name"]: item["quantity"] for item in equivalents_for(eggs, RULES, "dinner")}
+        assert names["orata"] == 300 and names["carne di manzo o vitello"] == 230
+        names = {item["name"]: item["quantity"] for item in equivalents_for(eggs, RULES, "lunch")}
+        assert names["carne di manzo o vitello"] == 160
+    # Dal manzo alle uova: a pezzi, come si comprano.
+    swaps = equivalents_for(g("carne di manzo", 230), RULES, "dinner")
+    eggs = [item for item in swaps if item["name"] == "uova di gallina"]
+    assert [(item["quantity"], item["unit"]) for item in eggs] == [(3, "pz")]
+
+
+def test_uova_a_pezzi_nelle_porzioni():
+    eggs = [{"name": "uova", "quantity": 2, "unit": "pz"}, ZUCCHINE]
+    assert slot_portions(eggs, RULES, "dinner") == [
+        {"name": "uova", "quantity": 3, "unit": "pz"},
+        ZUCCHINE,
+    ]
+    three = [{"name": "uova", "quantity": 3, "unit": "pz"}]
+    assert slot_quantities(three, RULES, "dinner", "lunch") == three

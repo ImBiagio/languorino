@@ -20,10 +20,18 @@ from pydantic import BaseModel, Field
 
 from apps.ai.client import file_part, generate
 from apps.recipes.importing import LANGUAGES, _parse_number
-from apps.recipes.matching import normalize, variants
+from apps.recipes.matching import _word_variants, normalize, variants
 from apps.recipes.models import Recipe
 
-from .foods import MAIN_SLOTS, food_matches, note_slots, prepared_rules, same_food, side_rule
+from .foods import (
+    MAIN_SLOTS,
+    STOP_WORDS,
+    food_matches,
+    note_slots,
+    prepared_rules,
+    same_food,
+    side_rule,
+)
 from .generation import SLOT_NAMES
 
 Slot = Literal["breakfast", "morning_snack", "lunch", "afternoon_snack", "dinner"]
@@ -380,14 +388,45 @@ def food_members(text: str) -> tuple[str, list[str]]:
     return " ".join(head.split()).strip(" -"), list(dict.fromkeys(members))
 
 
+# "180 g (oppure 3 Uova) Uova di gallina - intero": i pezzi che valgono la
+# grammatura, per i pasti che contano le uova a pezzi.
+PIECES = re.compile(
+    r"\([^)]*?(\d+(?:[.,]\d+)?)\s*(?:pz|pezz[io]|uov[ao])\b[^)]*\)", re.IGNORECASE
+)
+
+
 def _entry(text: str):
-    """``(quantita', famiglia, nome, alimenti elencati)`` di una voce con grammatura."""
+    """``(quantita', famiglia, nome, alimenti elencati, pezzi)`` di una voce con
+    grammatura; ``pezzi`` e' il numero di pezzi equivalenti, se il piano lo dice."""
     match = EQUIVALENT.match(text or "")
     parsed = parse_equivalent(text)
     if not match or parsed is None:
         return None
     head, members = food_members(match["name"])
-    return parsed[0], parsed[1], head, members
+    pieces = None
+    if parsed[1] == "g" and (found := PIECES.search(text)):
+        pieces = _parse_number(found.group(1))
+    return parsed[0], parsed[1], head, members, pieces or None
+
+
+def _core(head: str) -> str:
+    """Il nome della voce senza le precisazioni: "Uova di gallina - intero" ->
+    "Uova di gallina", "Legumi secchi, bolliti e scolati" -> "Legumi secchi"."""
+    return re.split(r"\s+-\s+|,", head)[0].strip()
+
+
+def _first_word(text: str) -> set[str]:
+    for word in normalize(text).replace("'", " ").split():
+        if word not in STOP_WORDS:
+            return set(_word_variants(word))
+    return set()
+
+
+def _loosely(name: str, entry) -> bool:
+    """Ultima prova prima del gruppo: la prima parola uguale ("uova" e "uova
+    intere" sono "Uova di gallina - intero", 2026-12-06: prima nessuna
+    sostituzione per le uova)."""
+    return bool(_first_word(name) & _first_word(_core(entry[2])))
 
 
 def _is(name: str, entry) -> bool:
@@ -447,12 +486,17 @@ def _swap_groups(line: dict, rules: dict, slot: str | None = None):
         for group in _groups_for(rules, slot)
     ]
     exact = any(_is(line["name"], entry) for _group, entries in groups for entry in entries)
+    loose = not exact and any(
+        _loosely(line["name"], entry) for _group, entries in groups for entry in entries
+    )
     for group, entries in groups:
         # La voce dell'alimento; se il piano non lo nomina mai, quella del suo
         # gruppo ("ceci" e' "Legumi secchi"). Il tonno, che c'e', non diventa
         # "pesce bianco".
         if exact:
             base = next((entry for entry in entries if _is(line["name"], entry)), None)
+        elif loose:
+            base = next((entry for entry in entries if _loosely(line["name"], entry)), None)
         else:
             matching = [entry for entry in entries if food_matches(line["name"], entry[2])]
             # "ceci lessati" e' la voce dei legumi bolliti (170 g), non dei secchi
@@ -462,14 +506,20 @@ def _swap_groups(line: dict, rules: dict, slot: str | None = None):
                 (entry for entry in matching if is_cooked(entry[2]) == cooked),
                 matching[0] if matching else None,
             )
-        if base is None or base[1] != family:
+        if base is None:
+            continue
+        if base[1] == family:
+            factor = quantity / base[0]
+        elif family == "pz" and base[4]:
+            factor = quantity / base[4]  # 3 uova sono i 180 g della voce
+        else:
             continue
         others = [
             entry
             for entry in entries
             if entry is not base and not _is(line["name"], entry) and entry[2] != base[2]
         ]
-        yield group, base, quantity / base[0], others
+        yield group, base, factor, others
 
 
 def siblings(name: str, rules: dict, slot: str) -> list[str]:
@@ -527,14 +577,21 @@ def equivalents_for(component: dict, rules: dict, slot: str) -> list[dict]:
              "group": group}
         )
 
+    def add_entry(name: str, entry, factor: Decimal, group: str) -> None:
+        # Le uova si propongono a pezzi ("uova di gallina 3 pz"), come si comprano.
+        if entry[4]:
+            add(name, entry[4] * factor, "pz", group)
+        else:
+            add(name, entry[0] * factor, entry[1], group)
+
     found = list(_swap_groups(component, rules, slot))
     for _group, base, factor, _others in found:
         for member in base[3]:
-            add(member, base[0] * factor, base[1], base[2])
+            add_entry(member, base, factor, base[2])
     for group, _base, factor, others in found:
         for entry in others:
-            for name in entry[3] or [entry[2]]:
-                add(name, entry[0] * factor, entry[1], group["group"])
+            for name in entry[3] or [re.split(r"\s+-\s+", entry[2])[0]]:
+                add_entry(name, entry, factor, group["group"])
     return out[:MAX_SWAPS]
 
 
@@ -573,7 +630,8 @@ def slot_portions(components: list[dict], rules: dict, slot: str) -> list[dict]:
         if not total or abs(total - 1) <= PORTION_TOLERANCE:
             out.append(item)
             continue
-        out.append(_with_quantity(item, Decimal(str(item["quantity"])) / total, hit[1][1]))
+        family = UNIT_FAMILY.get(item.get("unit", ""), "g")
+        out.append(_with_quantity(item, Decimal(str(item["quantity"])) / total, family))
     return out
 
 

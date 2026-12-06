@@ -96,6 +96,16 @@ avrebbe grammature da rispettare.
   vedono come prima.
 - `new_share` ("quante ricette nuove") non si usa più.
 
+**Aggiornamento 2026-12-06, uova e alimenti a pezzi.** Le uova non avevano
+chip "Al suo posto": la voce del piano era "180 g (oppure 3 Uova) Uova di
+gallina - intero" e il pasto aveva "uova 3 pz". Il nome non combaciava
+("gallina" e "intero" mancavano) e i pezzi non si confrontavano coi grammi.
+Ora, se nessuna voce combacia per nome, vale quella con la stessa prima
+parola del nome ("uova" con "Uova di gallina"). Un "oppure 3 Uova" (o "3
+pz") fra parentesi dice quanti pezzi sono la grammatura della voce: 3 uova a
+cena diventano merluzzo 300 g, 2 uova 200 g. Al contrario, al posto del
+manzo si propongono "uova di gallina 3 pz", come si comprano.
+
 **Quando rivederla:** se gli utenti preferiscono scegliere i piatti e adattare
 le dosi; se le frequenze fuori anche dopo
 la correzione restano tante, e conviene farle rispettare dal codice invece che
