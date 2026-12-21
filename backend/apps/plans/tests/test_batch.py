@@ -14,7 +14,7 @@ from apps.plans.models import MealPlan, Preparation, PrepSession
 from apps.plans.tests.test_plans import DIET, MONDAY, PLANS, _settings, diet  # noqa: F401
 from apps.profiles.models import FoodPreference, Profile
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("diet")]
 
 SESSION_LINE = re.compile(r"^- (\d{4}-\d\d-\d\d) \(\w+\): .* — (\d+) pasti a persona", re.M)
 
@@ -157,7 +157,7 @@ def _create(api, user, capture, **extra):
         return api(user).post(PLANS, data, format="json")
 
 
-def test_piano_spesa_e_meal_prep(user, api, diet, batch_gemini, django_capture_on_commit_callbacks):
+def test_piano_spesa_e_meal_prep(user, api, batch_gemini, django_capture_on_commit_callbacks):
     profile = Profile.objects.create(user=user)
     FoodPreference.objects.create(profile=profile, kind="allergy", label="uova", allergen="eggs")
     response = _create(api, user, django_capture_on_commit_callbacks)
@@ -208,7 +208,7 @@ def test_piano_spesa_e_meal_prep(user, api, diet, batch_gemini, django_capture_o
 
 
 def test_spesa_delle_preparazioni(
-    user, api, diet, batch_gemini, django_capture_on_commit_callbacks
+    user, api, batch_gemini, django_capture_on_commit_callbacks
 ):
     _create(api, user, django_capture_on_commit_callbacks)
     plan = MealPlan.objects.get()
@@ -234,7 +234,7 @@ def test_spesa_delle_preparazioni(
 
 
 def test_spunta_e_togli_una_preparazione(
-    user, api, other_user, diet, batch_gemini, django_capture_on_commit_callbacks
+    user, api, other_user, batch_gemini, django_capture_on_commit_callbacks
 ):
     _create(api, user, django_capture_on_commit_callbacks)
     plan = MealPlan.objects.get()
@@ -250,7 +250,7 @@ def test_spunta_e_togli_una_preparazione(
 
 
 def test_rifare_toglie_le_sessioni(
-    user, api, diet, batch_gemini, django_capture_on_commit_callbacks
+    user, api, batch_gemini, django_capture_on_commit_callbacks
 ):
     _create(api, user, django_capture_on_commit_callbacks)
     plan = MealPlan.objects.get()
@@ -262,7 +262,7 @@ def test_rifare_toglie_le_sessioni(
     assert after and not after & before
 
 
-def test_spesa_e_meal_prep_vuole_le_sessioni(user, api, diet, monkeypatch):
+def test_spesa_e_meal_prep_vuole_le_sessioni(user, api, monkeypatch):
     monkeypatch.setattr("apps.plans.views.is_enabled", lambda: True)
     data = _settings(style="batch", prep_mode="none")
     response = api(user).post(PLANS, data, format="json")
@@ -272,7 +272,7 @@ def test_spesa_e_meal_prep_vuole_le_sessioni(user, api, diet, monkeypatch):
     assert response.status_code == 400 and "slots" in response.data
 
 
-def test_strumenti_dal_profilo(user, api, diet, monkeypatch, django_capture_on_commit_callbacks):
+def test_strumenti_dal_profilo(user, api, monkeypatch, django_capture_on_commit_callbacks):
     monkeypatch.setattr("apps.plans.views.is_enabled", lambda: True)
     monkeypatch.setattr("apps.plans.tasks.plan_week.delay", lambda plan_id: None)
     Profile.objects.create(user=user, kitchen_tools=["microwave", "stove"])

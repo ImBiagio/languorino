@@ -7,7 +7,8 @@ le preparazioni di base (`Preparation`: "riso integrale lessato", "ceci in
 friggitrice") con le grammature a porzione, quante porzioni ne servono, gli
 strumenti, il metodo, quanti giorni reggono e qualche idea per comporre i
 pasti; colazioni e spuntini diventano le "scorte" della settimana. La spesa
-(Scontrino e la nuova anteprima `GET /api/plans/<id>/shopping`) somma le
+(l'invio a Scontrino, la nuova anteprima `GET /api/plans/<id>/shopping` e il
+cibo che Scontrino legge da `GET /api/suite/plans`, ADR 0033) somma le
 preparazioni: grammatura x porzioni x persone (`aggregate.preparation_lines`).
 Il codice è in `apps/plans/batch.py`.
 
