@@ -13,6 +13,16 @@ initSentry()
 // Subito, prima del catalogo: il browser puo' offrire l'installazione presto.
 listenForInstall()
 
+// Il service worker fa installare l'app come app vera su Android, quindi
+// compare in Condividi (public/sw.js). In sviluppo no: Vite ricarica da solo.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Senza service worker l'app funziona lo stesso, solo senza Condividi.
+    })
+  })
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
