@@ -25,6 +25,7 @@ REST_FRAMEWORK = {
         "auth": "10000/min",
         "refresh": "10000/min",
         "ai": "10000/min",
+        "suite": "10000/min",
         "public": "10000/min",
         "comments": "10000/min",
         "invites": "10000/min",
