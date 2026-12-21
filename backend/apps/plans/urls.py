@@ -21,6 +21,8 @@ from .views import (
     PlanScontrinoView,
     PlanShareDetailView,
     PlanShareListView,
+    PlanShoppingView,
+    PreparationView,
     SharedPlanRecipeView,
     SharedPlanView,
     SuggestionWriteView,
@@ -36,6 +38,12 @@ urlpatterns = [
     path("plans/<uuid:pk>/regenerate", PlanRegenerateView.as_view(), name="plan-regenerate"),
     path("plans/<uuid:pk>/retry", PlanRetryView.as_view(), name="plan-retry"),
     path("plans/<uuid:pk>/scontrino", PlanScontrinoView.as_view(), name="plan-scontrino"),
+    path("plans/<uuid:pk>/shopping", PlanShoppingView.as_view(), name="plan-shopping"),
+    path(
+        "plans/<uuid:pk>/preparations/<int:item_id>",
+        PreparationView.as_view(),
+        name="plan-preparation",
+    ),
     path("plans/<uuid:pk>/meals/<int:meal_id>", PlannedMealView.as_view(), name="plan-meal"),
     path(
         "plans/<uuid:pk>/meals/<int:meal_id>/ideas",

@@ -18,9 +18,28 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
    del nutrizionista in PDF o foto, oppure "Dalle linee guida" e lo scrive
    l'AI dal profilo. Si controllano opzioni, grammature e frequenze e si
    conferma.
-2. **Nuova preparazione**: giorni, pasti, porzioni, meal prep. Ogni pasto
-   arriva come alimenti e quantità a persona; sotto, le ricette suggerite e le
-   frequenze della settimana ("legumi 3/3").
+2. **Nuova preparazione**, a passi: piano alimentare e modo, quando, a
+   tavola, in cucina (meal prep, **strumenti che hai**, tempo), preferenze,
+   riepilogo. Gli strumenti (forno, friggitrice ad aria, pentola a pressione...)
+   servono ad adattare ricette e preparazioni e si ricordano per la volta dopo
+   ([ADR 0035](docs/decisions/0035-spesa-e-meal-prep-e-strumenti-in-cucina.md)).
+   Con **pasto per pasto** ogni pasto arriva come alimenti e quantità a
+   persona; sotto, le ricette suggerite e le frequenze della settimana
+   ("legumi 3/3").
+
+   ![Nuova preparazione: il passo "In cucina" con gli strumenti](docs/media/nuova-preparazione-in-cucina.jpg)
+
+   Con **spesa e meal prep** niente menu pasto per pasto: per ogni sessione
+   (la sera prima, ogni 2-3 giorni, domenica e mercoledì) cosa cucinare e in
+   che quantità per tutti i pasti fino alla sessione dopo, con strumenti,
+   metodo, giorni in frigo e idee per comporre i pasti; colazioni e spuntini
+   sono le scorte della settimana. Le preparazioni si spuntano quando sono
+   fatte; sotto c'è la spesa della settimana o di tutto il piano, da mandare a
+   Scontrino.
+
+   ![Spesa e meal prep: la sessione di oggi](docs/media/spesa-e-meal-prep-sessioni.jpg)
+
+   ![Spesa e meal prep: la spesa della settimana](docs/media/spesa-e-meal-prep-spesa.jpg)
 
    ![Cosa mangi: alimenti a persona e ricette suggerite](docs/media/preparazione-cosa-mangi.jpg)
 
@@ -226,6 +245,7 @@ docs/decisions/          ADR (modello in 0000-modello.md)
 | `POST /api/plans/{id}/activate` · `regenerate` · `retry` · `PATCH …/meals/{meal_id}` | attiva, rifai, riprendi, cambia un pasto. Ogni pasto ha `components` (alimenti a persona), `suggestions` (ricette suggerite o idee), `portion`; `recipe_id` approva una ricetta per tutto il piatto; `components` cambia gli alimenti di tutto il piatto (toglie suggerimenti e ricetta se cambia un nome, rifiuta allergie e alimenti da evitare) |
 | `POST /api/plans/{id}/scontrino` `{new_list?}` | manda il cibo del piano alla lista di Scontrino con un token d'app di cornhub; 409 `not_linked` se l'utente non ha mai aperto Scontrino ([ADR 0026](docs/decisions/0026-cibo-del-piano-a-scontrino.md)) |
 | `GET /api/suite/plans?from=&days=` · `POST /api/suite/plans/{id}/send` | per Scontrino, con un token d'app di cornhub (`plans:read`, `plans:send`): piani, pasti e cibo dei prossimi giorni per prevedere la spesa · manda il piano nella lista ([ADR 0033](docs/decisions/0033-piano-letto-da-scontrino.md)) |
+| `GET /api/plans/{id}/shopping?week=` · `PATCH/DELETE …/preparations/{item_id}` `{done}` | la spesa del piano (tutto o una settimana) sommata come in Scontrino; spunta o togli una preparazione del piano "spesa e meal prep" (`style: batch`, `prep_sessions` nel dettaglio; `tools` per gli strumenti in cucina, [ADR 0035](docs/decisions/0035-spesa-e-meal-prep-e-strumenti-in-cucina.md)) |
 | `GET /api/plans/{id}/meals/{meal_id}/swaps` | per ogni alimento del pasto gli equivalenti delle sostituzioni del piano, con la grammatura in proporzione |
 | `POST /api/plans/{id}/meals/{meal_id}/suggestions/{index}/write` | scrive per intero un'idea suggerita (job `meal_recipe`), che prende il posto dell'idea |
 | `POST /api/plans/{id}/meals/{meal_id}/ideas` `{hint}` | due ricette nuove per quel pasto, scritte dall'AI in un job, da scegliere con il PATCH |

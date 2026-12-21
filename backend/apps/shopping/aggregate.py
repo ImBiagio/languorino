@@ -30,7 +30,7 @@ from decimal import ROUND_CEILING, Decimal
 
 from django.db.models import Prefetch, Q
 
-from apps.plans.models import MealPlan, PlannedMeal
+from apps.plans.models import MealPlan, PlannedMeal, Preparation
 from apps.recipes.models import Category, Ingredient, Recipe, RecipeIngredient, Unit
 
 CATEGORY_ORDER = list(Category.values)
@@ -119,6 +119,43 @@ def _label(meal: PlannedMeal, titles: dict[str, str]) -> str:
         if title := item.get("title") or titles.get(item.get("recipe", "")):
             return title
     return str(MealSlot(meal.slot).label)
+
+
+def preparation_lines(
+    plan: MealPlan, date_from: date | None = None, date_to: date | None = None
+) -> list[tuple]:
+    """Il piano "spesa e meal prep" (ADR 0035) come righe per ``build_items``:
+    ogni alimento delle preparazioni per porzioni e persone. La fonte e' la
+    preparazione, col giorno della sua sessione. Con le date, solo le sessioni
+    che cadono li'."""
+    from apps.recipes.services import resolve_ingredient
+
+    servings = Decimal(plan.settings.get("servings") or 1)
+    resolved: dict[str, Ingredient] = {}
+    out = []
+    items = Preparation.objects.filter(session__plan=plan).select_related("session")
+    if date_from is not None:
+        items = items.filter(session__date__gte=date_from)
+    if date_to is not None:
+        items = items.filter(session__date__lte=date_to)
+    for item in items.order_by("session__date", "position"):
+        source = {"date": item.session.date.isoformat(), "slot": "", "recipe": item.title}
+        for component in item.components or []:
+            name = component["name"]
+            if name not in resolved:
+                resolved[name] = resolve_ingredient(name, plan.owner)
+            quantity = component.get("quantity")
+            out.append(
+                (
+                    resolved[name],
+                    None
+                    if quantity is None
+                    else Decimal(str(quantity)) * item.portions * servings,
+                    component.get("unit") or Unit.GRAM,
+                    source,
+                )
+            )
+    return out
 
 
 def build_items(meals: list[PlannedMeal], extras: list[tuple] = ()) -> list[dict]:

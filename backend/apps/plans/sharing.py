@@ -22,7 +22,7 @@ from .models import PlanShare
 
 # Nel piano condiviso solo le scelte che servono a leggerlo: niente
 # obiettivo, note per il generatore o piano del nutrizionista.
-VISIBLE_SETTINGS = ("slots", "servings", "prep_mode")
+VISIBLE_SETTINGS = ("slots", "servings", "prep_mode", "style")
 
 
 @transaction.atomic

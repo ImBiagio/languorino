@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 
 import { useCurrentPlan, useProfile } from '../../api/hooks'
@@ -32,6 +33,10 @@ export function HomePage() {
       meal.date !== today &&
       !meal.free &&
       (meal.recipe || meal.components.length > 0),
+  )
+  // Spesa e meal prep (ADR 0035): la sessione di oggi, o la prossima.
+  const nextSession = (plan?.prep_sessions ?? []).find(
+    (session) => !session.stock && session.date >= today && session.items.length > 0,
   )
   const restrictions =
     profile?.preferences.filter((item) => item.kind === 'allergy' || item.kind === 'intolerance') ??
@@ -120,6 +125,34 @@ export function HomePage() {
                   </span>
                   <span className="block text-body-small text-on-surface-variant">
                     {gettext('Guarda cosa preparare per iniziare')}
+                  </span>
+                </span>
+                <Icon name="chevron_right" size={22} />
+              </Link>
+            )}
+            {nextSession && (
+              <Link
+                to={`/piano/${plan.id}`}
+                className={clsx(
+                  'state flex items-center gap-4 rounded-card p-4',
+                  nextSession.date === today
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'bg-surface-container-low',
+                )}
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-primary text-on-primary">
+                  <Icon name="skillet" size={26} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-title-medium">
+                    {nextSession.date === today
+                      ? gettext('Oggi cucini')
+                      : interpolate(gettext('Prossima sessione: %s'), [
+                          formatDayLong(nextSession.date).toLowerCase(),
+                        ])}
+                  </span>
+                  <span className="block text-body-small opacity-80">
+                    {nextSession.items.map((item) => item.title).join(', ')}
                   </span>
                 </span>
                 <Icon name="chevron_right" size={22} />

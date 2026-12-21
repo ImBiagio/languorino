@@ -434,6 +434,8 @@ serve.
 | `GET /api/plans/{id}/prep/{session_id}` | sessione di prep con la guida |
 | `GET/POST /api/nutritionist-plans`, `…/{id}` | piano del nutrizionista |
 | `POST /api/plans/{id}/scontrino` | manda il cibo del piano a Scontrino (ADR 0026, 0028) |
+| `GET /api/plans/{id}/shopping?week=` | la spesa del piano, tutto o una settimana, sommata come in Scontrino (ADR 0035) |
+| `PATCH/DELETE /api/plans/{id}/preparations/{item_id}` | spunta o togli una preparazione del piano "spesa e meal prep" (ADR 0035) |
 | `PATCH /api/plans/{id}` `{repeat_weeks}` | ripetizione del piano (ADR 0029) |
 | `POST /api/ask` · `POST /api/ask/live` | chat sul piano, anche con voce e foto · token per la conversazione dal vivo (ADR 0027) |
 | `POST /api/cook-today/scan` · `POST /api/cook-today/suggest` | foto del frigo letta in un job · ricette dal ricettario subito e job con le idee nuove (ADR 0009) |

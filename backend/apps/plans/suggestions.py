@@ -27,6 +27,7 @@ from .generation import (
     components_text,
     dish_signature,
     nutritionist_of,
+    tools_text,
     user_profile_summary,
 )
 from .models import PlannedMeal
@@ -40,7 +41,7 @@ Puoi aggiungere solo aromi, erbe, spezie, sale, aglio, cipolla, brodo, acqua e
 poca passata o verdura per il condimento: niente altre fonti di carboidrati,
 proteine o grassi. Tempo totale al massimo {minutes} minuti, difficolta' al
 massimo {difficulty}.{wait}
-
+{tools}
 Persona:
 {profile}
 
@@ -92,6 +93,7 @@ def write_suggestion(meal: PlannedMeal, index: int, language: str = "it") -> Rec
         wait=(
             f"\nSi cucina {wait} giorni prima di mangiarla: deve reggere in frigo." if wait else ""
         ),
+        tools=tools_text(options.get("tools")),
         profile=profile,
         forbidden=", ".join(forbidden) or "nessun divieto",
         avoid=("\nDa evitare secondo il piano: " + ", ".join(avoid) + ".") if avoid else "",

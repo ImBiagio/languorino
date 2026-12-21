@@ -29,7 +29,7 @@ from django.utils.translation import override
 from apps.core import cornhub
 from apps.plans.models import MealPlan
 
-from .aggregate import build_items, plan_meals
+from .aggregate import build_items, plan_meals, preparation_lines
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,10 @@ def plan_label(plan: MealPlan) -> str:
 def food_items(plan: MealPlan) -> list[dict]:
     """Il cibo di tutto il piano, sommato come nella spesa di Languorino."""
     end = plan.start_date + timedelta(days=plan.days - 1)
-    items = build_items(list(plan_meals(plan, plan.start_date, end)))
+    # Pasto per pasto i pasti, con spesa e meal prep le preparazioni (ADR 0035).
+    items = build_items(
+        list(plan_meals(plan, plan.start_date, end)), extras=preparation_lines(plan)
+    )
     return [
         {
             "label": item["label"],
