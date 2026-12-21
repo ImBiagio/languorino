@@ -3,7 +3,8 @@ from __future__ import annotations
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Count, F, Prefetch, Q
+from django.db.models import Case, Count, F, Prefetch, Q, When
+from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -22,8 +23,9 @@ from apps.jobs.views import enqueue_job
 
 from .books import BookRejected, page_count
 from .images import ImageRejected, clear_image, set_image
+from .links import LinkError, clean_url, find_url
 from .matching import normalize, variants
-from .models import Recipe, RecipeBook, RecipeIngredient, Tag
+from .models import Course, Recipe, RecipeBook, RecipeIngredient, Tag
 from .serializers import (
     IngredientSerializer,
     RecipeBookSerializer,
@@ -32,7 +34,7 @@ from .serializers import (
     SharedRecipeSerializer,
     TagSerializer,
 )
-from .services import visible_ingredients
+from .services import PreferenceIndex, visible_ingredients
 from .sharing import copy_recipe, share, unshare
 from .tasks import enqueue_book, start_book_images
 
@@ -86,6 +88,57 @@ def recipes_of(user):
     )
 
 
+# Come si ordina il ricettario (ADR 0034). "quick": le piu' veloci prima,
+# quelle senza tempi in fondo.
+ORDERINGS = {
+    "recent": ["-updated_at"],
+    "created": ["-created_at"],
+    "title": [Lower("title")],
+}
+MEAL_PREP_DAYS = 3
+
+
+def filter_recipes(recipes, params, user):
+    """I filtri del ricettario oltre a ricerca, tag, pasto e tempo (ADR 0034)."""
+    if courses := params.getlist("course"):
+        wanted = Q(course__in=[course for course in courses if course in Course.values])
+        if "none" in courses:
+            wanted |= Q(course="")
+        recipes = recipes.filter(wanted)
+    if sources := params.getlist("source"):
+        recipes = recipes.filter(source__in=sources)
+    if params.get("favorite") == "true":
+        recipes = recipes.filter(favorite=True)
+    if params.get("meal_prep") == "true":
+        recipes = recipes.filter(Q(keeps_days__gte=MEAL_PREP_DAYS) | Q(freezable=True))
+    if params.get("safe") == "true":
+        # Gli stessi confronti degli avvisi delle card (PreferenceIndex), ma
+        # nella query: via le ricette con un ingrediente nominato da una
+        # preferenza o con l'allergene di un'allergia o intolleranza.
+        ids: set = set()
+        allergens: set = set()
+        for preference, found, allergen in PreferenceIndex(user).items:
+            ids |= found
+            if preference.is_restriction and allergen:
+                allergens.add(allergen)
+        hit = Q(ingredients__ingredient_id__in=ids)
+        if allergens:
+            hit |= Q(ingredients__ingredient__allergens__overlap=list(allergens))
+        recipes = recipes.exclude(id__in=Recipe.objects.filter(hit).values("id"))
+    return recipes
+
+
+def order_recipes(recipes, params):
+    ordering = params.get("ordering", "recent")
+    recipes = recipes.distinct()
+    if ordering == "quick":
+        total = F("prep_minutes") + F("cook_minutes")
+        return recipes.annotate(total_time=total).order_by(
+            Case(When(total_time=0, then=1), default=0), "total_time", Lower("title")
+        )
+    return recipes.order_by(*ORDERINGS.get(ordering, ORDERINGS["recent"]))
+
+
 class RecipeListView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
     # I filtri li applica get_queryset: niente filtri automatici di django-filter.
@@ -103,6 +156,14 @@ class RecipeListView(generics.ListCreateAPIView):
             OpenApiParameter("difficulty", str),
             OpenApiParameter("in_cookbook", bool),
             OpenApiParameter("book", str, description="solo le ricette di un ricettario PDF"),
+            OpenApiParameter("course", str, many=True, description="portate; 'none' = senza"),
+            OpenApiParameter("source", str, many=True),
+            OpenApiParameter("favorite", bool),
+            OpenApiParameter("meal_prep", bool, description="3+ giorni in frigo o congelabile"),
+            OpenApiParameter("safe", bool, description="niente allergie, intolleranze, antipatie"),
+            OpenApiParameter(
+                "ordering", str, description="recent (default), created, title, quick"
+            ),
         ]
     )
     def get(self, request, *args, **kwargs):
@@ -134,10 +195,124 @@ class RecipeListView(generics.ListCreateAPIView):
             recipes = recipes.alias(total=F("prep_minutes") + F("cook_minutes")).filter(
                 total__lte=int(minutes)
             )
-        return recipes.distinct()
+        return order_recipes(filter_recipes(recipes, params, self.request.user), params)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+
+class RecipeFacetsView(APIView):
+    """Quante ricette per portata, provenienza e preferite: i filtri mostrano
+    solo le scelte che hanno qualcosa dentro (ADR 0034)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        recipes = Recipe.objects.filter(owner=request.user, in_cookbook=True)
+        courses = dict(recipes.values_list("course").annotate(count=Count("id")))
+        sources = dict(recipes.values_list("source").annotate(count=Count("id")))
+        return Response(
+            {
+                "total": recipes.count(),
+                "favorites": recipes.filter(favorite=True).count(),
+                "courses": {(key or "none"): value for key, value in courses.items()},
+                "sources": sources,
+            }
+        )
+
+
+class RecipeFavoriteView(APIView):
+    """Preferita si/no. Non tocca ``updated_at``: il ricettario ordinato per
+    "modificate di recente" non deve rimescolarsi per un cuore."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, pk):
+        return self._set(request, pk, True)
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, pk):
+        return self._set(request, pk, False)
+
+    def _set(self, request, pk, value: bool):
+        updated = Recipe.objects.filter(owner=request.user, pk=pk).update(favorite=value)
+        if not updated:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ImportLinkSerializer(serializers.Serializer):
+    url = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+    text = serializers.CharField(required=False, allow_blank=True, max_length=20000)
+    title = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    # Importa anche se il link e' gia' nel ricettario.
+    force = serializers.BooleanField(required=False, default=False)
+
+
+class RecipeImportLinkView(APIView):
+    """Una ricetta mandata da un link (ADR 0034): dal tasto Condividi del
+    telefono, da un comando rapido o incollata. Diventa un lavoro di lettura
+    come le foto: si rivede la bozza e poi entra nel ricettario.
+
+    Un link gia' nel ricettario risponde 409 con la ricetta, cosi' non si
+    spende l'AI per niente (``force`` importa lo stesso)."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser]
+    throttle_scope = "ai"
+
+    @extend_schema(request=ImportLinkSerializer, responses={202: JobSerializer})
+    def post(self, request):
+        data = ImportLinkSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        raw_url = data.validated_data.get("url", "").strip()
+        text = data.validated_data.get("text", "").strip()
+        title = data.validated_data.get("title", "").strip()
+        # Android mette spesso il link dentro il testo ("Guarda questo reel https://…").
+        raw_url = raw_url if raw_url.lower().startswith("http") else find_url(raw_url or text)
+        url = ""
+        if raw_url:
+            try:
+                url = clean_url(raw_url)
+            except LinkError as exc:
+                raise serializers.ValidationError({"url": str(exc)}) from exc
+        if title and title not in text:
+            text = f"{title}\n{text}".strip()
+        if text == raw_url:
+            text = ""
+        if not url and len(text) < 20:
+            raise serializers.ValidationError(
+                {"url": _("Incolla il link della ricetta, o il testo della ricetta.")}
+            )
+        if not is_enabled():
+            return Response(
+                {"detail": _("La lettura con l'intelligenza artificiale non è configurata.")},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if url and not data.validated_data["force"]:
+            existing = (
+                Recipe.objects.filter(owner=request.user, source_url=url, in_cookbook=True)
+                .values("id", "title")
+                .first()
+            )
+            if existing:
+                return Response(
+                    {
+                        "detail": _("Questa ricetta è già nel tuo ricettario."),
+                        "recipe": {"id": str(existing["id"]), "title": existing["title"]},
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+        with transaction.atomic():
+            job = Job.objects.create(
+                owner=request.user,
+                kind=Job.Kind.IMPORT_RECIPES,
+                input={"url": url, "text": text, "language": (get_language() or "it")[:2]},
+            )
+            enqueue_job(job)
+        return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
 class RecipeDetailView(generics.RetrieveUpdateDestroyAPIView):

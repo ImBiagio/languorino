@@ -10,6 +10,7 @@ import {
   useConfirmImport,
   useDiscardJob,
   useJob,
+  useListenJob,
   useRetryJob,
   useStartImport,
 } from '../../api/hooks'
@@ -24,6 +25,7 @@ import { gettext, interpolate, ngettext } from '../../lib/i18n'
 import { formatSeconds, useRecorder } from '../../lib/recorder'
 import type { Job } from '../../lib/types'
 import { useBookUploader } from './BooksPages'
+import { LinkImportForm, ShareHelp } from './LinkImport'
 import { RecipeEditor, draftFromImport, payloadFrom } from './RecipeEditor'
 import type { Draft } from './RecipeEditor'
 
@@ -77,14 +79,28 @@ export function ImportPage() {
             <FoodPattern opacity={0.6} />
           </div>
           <div className="relative max-w-xl">
-            <h2 className="text-title-large">{gettext('Dalla carta al ricettario')}</h2>
+            <h2 className="text-title-large">{gettext('Da ovunque al ricettario')}</h2>
             <p className="mt-1 text-body-large">
               {gettext(
-                'Fotografa le ricette scritte a mano: le leggo io, tu controlli e confermi. Un PDF diventa un ricettario da sfogliare.',
+                'Un reel, un sito, una foto del quaderno o un PDF: le leggo io, tu controlli e confermi.',
               )}
             </p>
           </div>
         </section>
+
+        <section className="grid gap-3 rounded-card bg-surface-container-low p-5">
+          <h2 className="flex items-center gap-2 text-title-medium">
+            <Icon name="link" size={22} className="text-primary" />
+            {gettext('Da un link')}
+          </h2>
+          <p className="-mt-1 text-body-small text-on-surface-variant">
+            {gettext(
+              'Reel e video di Instagram, TikTok, YouTube e Facebook, o la pagina di un sito di ricette.',
+            )}
+          </p>
+          <LinkImportForm onStarted={(job) => navigate(`/ricette/importa/${job.id}`)} />
+        </section>
+        <ShareHelp />
 
         <div
           className={clsx('grid gap-3', recorder.supported ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}
@@ -298,6 +314,31 @@ function JobView({ job }: { job: Job }) {
 }
 
 function Reading({ job }: { job: Job }) {
+  if (job.link) {
+    return (
+      <EmptyState
+        illustration={
+          <div className="relative">
+            <CookbookIllustration />
+            <span className="absolute -right-2 -top-2 flex h-12 w-12 animate-pulse items-center justify-center rounded-pill bg-primary text-on-primary shadow-fab-mobile">
+              <Icon name={job.link.listen ? 'hearing' : 'link'} size={26} />
+            </span>
+          </div>
+        }
+        title={
+          job.link.listen ? gettext('Sto ascoltando il video…') : gettext('Sto leggendo il link…')
+        }
+        description={
+          job.link.listen
+            ? gettext('Ci vuole un minuto o due. Puoi anche uscire: la ritrovi nel ricettario.')
+            : gettext(
+                'Di solito bastano pochi secondi. Puoi anche uscire: la ritrovi nel ricettario.',
+              )
+        }
+        action={<div className="progress-indeterminate w-48" />}
+      />
+    )
+  }
   return (
     <EmptyState
       illustration={
@@ -328,7 +369,11 @@ function Failed({ job }: { job: Job }) {
     <div className="grid gap-4">
       <EmptyState
         icon="error"
-        title={gettext('Non sono riuscito a leggere le ricette')}
+        title={
+          job.link
+            ? gettext('Non sono riuscito a leggere il link')
+            : gettext('Non sono riuscito a leggere le ricette')
+        }
         description={job.error}
         action={
           <div className="flex flex-wrap justify-center gap-2">
@@ -351,6 +396,7 @@ function Failed({ job }: { job: Job }) {
 }
 
 function NothingFound({ job }: { job: Job }) {
+  if (job.link) return <NothingInLink job={job} />
   return (
     <EmptyState
       icon="search_off"
@@ -360,6 +406,77 @@ function NothingFound({ job }: { job: Job }) {
         <DiscardButton job={job} label={gettext('Prova con altri file')} then="/ricette/importa" />
       }
     />
+  )
+}
+
+/**
+ * La descrizione del reel non aveva la ricetta. Se il video ha l'audio si puo'
+ * farlo ascoltare: e' la funzione grande (``import_recipe_reel``), quindi con
+ * la stima accanto al bottone e solo se l'utente la chiede.
+ */
+function NothingInLink({ job }: { job: Job }) {
+  const listen = useListenJob()
+  const gate = useAiGate('import_recipe_reel')
+  const canListen = Boolean(job.result.can_listen)
+  return (
+    <div className="grid gap-4">
+      <EmptyState
+        icon={canListen ? 'hearing' : 'search_off'}
+        title={
+          canListen
+            ? gettext('Nella descrizione la ricetta non c’è')
+            : gettext('Non ho trovato la ricetta')
+        }
+        description={
+          (job.result.problem ? `${job.result.problem} ` : '') +
+          (canListen
+            ? gettext('Posso ascoltare il video: spesso la ricetta la dicono lì.')
+            : job.result.listened
+              ? gettext('Neanche nel video: prova a incollare il testo della ricetta.')
+              : gettext('Prova a incollare il testo della ricetta, o un altro link.'))
+        }
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <DiscardButton job={job} label={gettext('Prova con altro')} then="/ricette/importa" />
+            {canListen && (
+              <button
+                type="button"
+                className="btn-filled"
+                disabled={!gate.allowed || listen.isPending}
+                onClick={() => listen.mutate(job.id)}
+              >
+                <Icon name="hearing" size={20} />
+                {gettext('Ascolta il video')}
+                {gate.large && <AiKeyIcon />}
+              </button>
+            )}
+          </div>
+        }
+      />
+      {canListen && (
+        <div className="flex justify-center">
+          <AiCost feature="import_recipe_reel" />
+        </div>
+      )}
+      <ErrorBanner error={listen.error} />
+    </div>
+  )
+}
+
+/** Da dove viene la ricetta mandata da un link: il sito e l'originale da riaprire. */
+function LinkSourceNote({ job }: { job: Job }) {
+  const link = job.result.link
+  if (!link) return null
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="mt-3 inline-flex max-w-full items-center gap-2 rounded-pill bg-surface-container-high px-3 py-1.5 text-label-large text-on-surface"
+    >
+      <Icon name="open_in_new" size={18} />
+      <span className="truncate">{link.author ? `${link.site} · ${link.author}` : link.site}</span>
+    </a>
   )
 }
 
@@ -465,6 +582,7 @@ function Review({ job }: { job: Job }) {
             {gettext('Dedotto')}
           </span>
         </p>
+        <LinkSourceNote job={job} />
       </section>
 
       {items.map((item, index) => (

@@ -311,6 +311,13 @@ JOB_IMAGE_MAX_SIDE = int(env("JOB_IMAGE_MAX_SIDE", "2400"))
 # Dopo quanti giorni si cancellano i file caricati per un import.
 JOB_FILES_KEEP_DAYS = int(env("JOB_FILES_KEEP_DAYS", "30"))
 
+# --- Ricette da un link (ADR 0034) ---
+# Cookie (formato Netscape) di un account Instagram/TikTok per yt-dlp, se i
+# reel pubblici smettono di leggersi senza login. Vuoto = senza cookie.
+LINK_COOKIES_FILE = env("LINK_COOKIES_FILE", "")
+# L'audio di un reel ascoltato per la ricetta: niente video lunghi.
+LINK_MAX_AUDIO_SECONDS = int(env("LINK_MAX_AUDIO_SECONDS", "600"))
+
 # --- Ricettari PDF (ADR 0006) ---
 # Il PDF si legge a pezzi: una chiamata per gruppo di pagine (piu' una pagina
 # di contesto), cosi' un ricettario lungo non si ferma alla prima ricetta.

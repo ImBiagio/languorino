@@ -158,7 +158,10 @@ conferma della ricetta.
 | `freezable` | bool, per il prep del weekend |
 | `tags` | M2M con `Tag` (per utente, liberi) |
 | `image` | WebP nel volume media; `image_status`: `none`, `generating`, `ready` |
-| `source` | `manual`, `photo`, `pdf`, `voice`, `plan`, `fridge`, `copy` |
+| `source` | `manual`, `photo`, `pdf`, `voice`, `plan`, `fridge`, `copy`, `link` |
+| `source_url` | il link da cui viene (reel, sito), senza parametri di tracciamento: evita i doppioni |
+| `course` | portata, una tra 13 fisse (`first`, `main`, `dessert`…) o vuota |
+| `favorite` | bool, il cuore nel ricettario |
 | `in_cookbook` | falso per le ricette scritte dall'LLM nel piano e non ancora salvate |
 | `status` | `draft` / `confirmed` |
 | `inferred_fields` | quali campi ha dedotto l'LLM, per evidenziarli in revisione |
@@ -304,6 +307,11 @@ sequenceDiagram
   audio. Un racconto è disordinato ("poi metti la cipolla, ah prima l'olio"):
   il prompt chiede di riordinare i passi e di segnare come dedotte le quantità
   non dette.
+- Link (ADR 0034): `POST /api/recipes/import-link` crea lo stesso job con
+  `input.url`; il worker legge didascalia (yt-dlp) o pagina (JSON-LD
+  `schema.org/Recipe`) e manda il testo all'LLM. Se non c'è la ricetta e il
+  video si può ascoltare, `POST /api/jobs/{id}/listen` rifà il job con
+  l'audio del video (solo traccia audio, niente ffmpeg).
 
 ### 4.3 Generazione del piano
 

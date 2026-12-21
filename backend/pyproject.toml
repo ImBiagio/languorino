@@ -26,6 +26,9 @@ dependencies = [
     "pypdf>=5.0",
     # Pagine dei ricettari disegnate per ritagliare le foto delle ricette (ADR 0015).
     "pypdfium2>=4.30",
+    # Ricette mandate da un link (ADR 0034): descrizione e audio di reel e video
+    # (Instagram, TikTok, YouTube, Facebook). Si aggiorna spesso: i siti cambiano.
+    "yt-dlp>=2025.1.1",
     # Segnalazione degli errori a GlitchTip (parla il protocollo di Sentry).
     "sentry-sdk>=2.20,<3",
 ]

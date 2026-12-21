@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 11:18+0100\n"
+"POT-Creation-Date: 2026-12-21 11:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2210,15 +2210,23 @@ msgstr ""
 msgid "Importa ricette"
 msgstr "Import recipes"
 
-msgid "Dalla carta al ricettario"
-msgstr "From paper to cookbook"
+#
+msgid "Da ovunque al ricettario"
+msgstr "From anywhere to your cookbook"
 
 msgid ""
-"Fotografa le ricette scritte a mano: le leggo io, tu controlli e confermi. "
-"Un PDF diventa un ricettario da sfogliare."
-msgstr ""
-"Take photos of handwritten recipes: I read them, you check and confirm. A "
-"PDF becomes a cookbook to browse."
+"Un reel, un sito, una foto del quaderno o un PDF: le leggo io, tu controlli "
+"e confermi."
+msgstr "A reel, a website, a photo of your notebook or a PDF: I read them, you check and confirm."
+
+#
+msgid "Da un link"
+msgstr "From a link"
+
+msgid ""
+"Reel e video di Instagram, TikTok, YouTube e Facebook, o la pagina di un "
+"sito di ricette."
+msgstr "Reels and videos from Instagram, TikTok, YouTube and Facebook, or a recipe website."
 
 msgid "Scatta o scegli dalla galleria, anche più pagine"
 msgstr "Take or pick from your gallery, several pages too"
@@ -2258,6 +2266,24 @@ msgstr "Read the recipes"
 msgid "Togli il file"
 msgstr "Remove file"
 
+#
+msgid "Sto ascoltando il video…"
+msgstr "Listening to the video…"
+
+#
+msgid "Sto leggendo il link…"
+msgstr "Reading the link…"
+
+#
+msgid "Ci vuole un minuto o due. Puoi anche uscire: la ritrovi nel ricettario."
+msgstr "It takes a minute or two. You can leave: you'll find it in your cookbook."
+
+#
+msgid ""
+"Di solito bastano pochi secondi. Puoi anche uscire: la ritrovi nel "
+"ricettario."
+msgstr "It usually takes a few seconds. You can leave: you'll find it in your cookbook."
+
 msgid "Sto leggendo le ricette…"
 msgstr "Reading the recipes…"
 
@@ -2275,6 +2301,10 @@ msgstr[1] ""
 "It usually takes less than a minute for %s files. You can leave: reading "
 "carries on and you'll find it in your cookbook."
 
+#
+msgid "Non sono riuscito a leggere il link"
+msgstr "I couldn't read the link"
+
 msgid "Non sono riuscito a leggere le ricette"
 msgstr "I couldn't read the recipes"
 
@@ -2289,6 +2319,29 @@ msgstr "Try a sharper photo or another file."
 
 msgid "Prova con altri file"
 msgstr "Try other files"
+
+msgid "Nella descrizione la ricetta non c’è"
+msgstr "The recipe isn't in the description"
+
+#
+msgid "Non ho trovato la ricetta"
+msgstr "I couldn't find the recipe"
+
+msgid "Posso ascoltare il video: spesso la ricetta la dicono lì."
+msgstr "I can listen to the video: the recipe is often said there."
+
+msgid "Neanche nel video: prova a incollare il testo della ricetta."
+msgstr "Not in the video either: try pasting the recipe text."
+
+msgid "Prova a incollare il testo della ricetta, o un altro link."
+msgstr "Try pasting the recipe text, or another link."
+
+#
+msgid "Prova con altro"
+msgstr "Try something else"
+
+msgid "Ascolta il video"
+msgstr "Listen to the video"
 
 #, javascript-format
 msgid "%s ricetta aggiunta al ricettario"
@@ -2350,6 +2403,90 @@ msgid "Aggiungi %s ricetta"
 msgid_plural "Aggiungi %s ricette"
 msgstr[0] "Add %s recipe"
 msgstr[1] "Add %s recipes"
+
+msgid "Incolla il link del reel o del sito, o il testo della ricetta"
+msgstr "Paste the reel or website link, or the recipe text"
+
+#
+msgid "Incolla"
+msgstr "Paste"
+
+#, javascript-format
+msgid "Ce l’hai già nel ricettario: “%s”."
+msgstr "It's already in your cookbook: “%s”."
+
+msgid "Apri"
+msgstr "Open"
+
+#
+msgid "Importa lo stesso"
+msgstr "Import anyway"
+
+#
+msgid "Mando…"
+msgstr "Sending…"
+
+msgid "Mandala direttamente da Instagram, TikTok o YouTube"
+msgstr "Send it straight from Instagram, TikTok or YouTube"
+
+msgid ""
+"Installa Languorino sul telefono: in Chrome, menu ⋮ → “Aggiungi a schermata "
+"Home” (o “Installa app”)."
+msgstr "Install Languorino on your phone: in Chrome, menu ⋮ → “Add to Home screen” (or “Install app”)."
+
+msgid ""
+"Sul reel tocca Condividi → Altro (o “Condividi tramite”) e scegli Languorino."
+msgstr "On the reel tap Share → More (or “Share via”) and pick Languorino."
+
+msgid ""
+"Si apre Languorino e legge la ricetta. Se l’avevi già installata e non "
+"compare, reinstallala."
+msgstr "Languorino opens and reads the recipe. If you had already installed it and it doesn't show up, reinstall it."
+
+msgid ""
+"Su iPhone le app web non compaiono in Condividi: basta un comando rapido, da "
+"fare una volta sola."
+msgstr "On iPhone web apps don't show up in Share: a shortcut does it, and you set it up only once."
+
+msgid "Apri l’app Comandi, tocca + e chiama il comando “Languorino”."
+msgstr "Open the Shortcuts app, tap + and name the shortcut “Languorino”."
+
+msgid ""
+"Nelle impostazioni del comando (i) attiva “Mostra nel foglio di "
+"condivisione”; come input lascia URL e testo."
+msgstr "In the shortcut settings (i) turn on “Show in Share Sheet”; as input keep URLs and text."
+
+msgid "Aggiungi l’azione “Codifica URL” con “Input comando rapido”."
+msgstr "Add the “URL Encode” action with “Shortcut Input”."
+
+msgid ""
+"Aggiungi l’azione “Apri URL” e scrivi questo indirizzo seguito da “URL "
+"codificato”:"
+msgstr "Add the “Open URLs” action and type this address followed by “URL Encoded Text”:"
+
+#
+msgid "Copia"
+msgstr "Copy"
+
+msgid ""
+"Sul reel tocca Condividi → … (Altro) → Languorino. La prima volta Safari "
+"chiede di entrare."
+msgstr "On the reel tap Share → … (More) → Languorino. The first time Safari asks you to sign in."
+
+msgid "Ricetta da un link"
+msgstr "Recipe from a link"
+
+#
+msgid "Ricevuto!"
+msgstr "Got it!"
+
+#
+msgid "Mando il link a Languorino…"
+msgstr "Sending the link to Languorino…"
+
+#
+msgid "Ce l’hai già nel ricettario"
+msgstr "It's already in your cookbook"
 
 msgid "Proteine"
 msgstr "Protein"
@@ -2419,12 +2556,23 @@ msgstr[1] "Ingredient (for %s servings)"
 msgid "Non sono riuscito a stimarli. Riprova."
 msgstr "I couldn't estimate them. Try again."
 
+#
+msgid "Togli dalle preferite"
+msgstr "Remove from favourites"
+
+msgid "Metti fra le preferite"
+msgstr "Add to favourites"
+
 msgid "Eliminare la ricetta?"
 msgstr "Delete the recipe?"
 
 #, javascript-format
 msgid "“%s” sparirà dal ricettario."
 msgstr "“%s” will disappear from your cookbook."
+
+#, javascript-format
+msgid "Apri l’originale su %s"
+msgstr "Open the original on %s"
 
 #, javascript-format
 msgid "%s di cottura"
@@ -2496,6 +2644,9 @@ msgstr "Description"
 msgid "Facoltativa: due righe su com’è o da dove viene."
 msgstr "Optional: a couple of lines on what it's like or where it comes from."
 
+msgid "Portata"
+msgstr "Course"
+
 msgid "Porzioni e tempi"
 msgstr "Servings and times"
 
@@ -2524,6 +2675,9 @@ msgstr[1] ""
 
 msgid "Aggiungi ingrediente"
 msgstr "Add ingredient"
+
+msgid "Il link non diceva i passi: li ho scritti io dagli ingredienti."
+msgstr "The link didn't give the steps: I wrote them from the ingredients."
 
 #, javascript-format
 msgid "Passo %s"
@@ -2650,6 +2804,20 @@ msgstr "Back to the category drawing"
 msgid "Un’immagine del piatto creata dall’AI, in meno di un minuto"
 msgstr "An image of the dish made by AI, in under a minute"
 
+#
+msgid "Modificate di recente"
+msgstr "Recently edited"
+
+#
+msgid "Aggiunte di recente"
+msgstr "Recently added"
+
+msgid "Dalla A alla Z"
+msgstr "A to Z"
+
+msgid "Le più veloci"
+msgstr "Quickest first"
+
 #, javascript-format
 msgid "%s ricetta nel ricettario"
 msgid_plural "%s ricette nel ricettario"
@@ -2662,18 +2830,31 @@ msgstr "Your cookbook"
 msgid "Cerca per nome, ingrediente o tag"
 msgstr "Search by name, ingredient or tag"
 
+msgid "Filtri"
+msgstr "Filters"
+
+msgid "Tutte"
+msgstr "All"
+
 #, javascript-format
-msgid "Pronte in %s min"
-msgstr "Ready in %s min"
+msgid "Preferite · %s"
+msgstr "Favourites · %s"
+
+#
+msgid "Senza portata"
+msgstr "No course"
+
+msgid "Ordina"
+msgstr "Sort"
 
 msgid "Il ricettario è vuoto"
 msgstr "Your cookbook is empty"
 
+#
 msgid ""
-"Scrivi le ricette che fai di solito: il piano alimentare partirà da queste."
-msgstr ""
-"Write down the recipes you usually make: your meal plan will start from "
-"these."
+"Manda le ricette dei reel, fotografa quelle di casa o scrivile tu: il piano "
+"alimentare partirà da queste."
+msgstr "Send recipes from reels, snap the ones at home or write them yourself: your meal plan will start from these."
 
 msgid "Da foto o PDF"
 msgstr "From photo or PDF"
@@ -2683,6 +2864,47 @@ msgstr "Write your first recipe"
 
 msgid "Prova a togliere un filtro o a cercare un’altra parola."
 msgstr "Try removing a filter or searching for another word."
+
+#
+msgid "Togli i filtri"
+msgstr "Clear filters"
+
+msgid "Adatte a me"
+msgstr "Right for me"
+
+#
+msgid "Per il meal prep"
+msgstr "For meal prep"
+
+#, javascript-format
+msgid "Entro %s"
+msgstr "Within %s"
+
+msgid "Azzera"
+msgstr "Reset"
+
+msgid "Senza le tue allergie, intolleranze e quello che non ti piace"
+msgstr "Without your allergies, intolerances and what you dislike"
+
+msgid "Durano almeno 3 giorni in frigo, o si congelano"
+msgstr "Keep at least 3 days in the fridge, or can be frozen"
+
+#
+msgid "Per quale pasto"
+msgstr "For which meal"
+
+msgid "Da dove vengono"
+msgstr "Where they come from"
+
+#
+msgid "Mostra le ricette"
+msgstr "Show recipes"
+
+#, javascript-format
+msgid "Mostra %s ricetta"
+msgid_plural "Mostra %s ricette"
+msgstr[0] "Show %s recipe"
+msgstr[1] "Show %s recipes"
 
 msgid "Nel tuo ricettario"
 msgstr "In your cookbook"
@@ -2701,6 +2923,12 @@ msgstr "Reading your recipes…"
 
 msgid "Aggiungi una ricetta"
 msgstr "Add a recipe"
+
+msgid "Da un link o un reel"
+msgstr "From a link or a reel"
+
+msgid "Instagram, TikTok, YouTube o un sito di ricette"
+msgstr "Instagram, TikTok, YouTube or a recipe website"
 
 msgid "Quaderno di casa, ricettario, piano del nutrizionista"
 msgstr "Family notebook, cookbook, nutritionist's plan"
@@ -2817,6 +3045,64 @@ msgstr "Medium"
 msgid "Difficile"
 msgstr "Hard"
 
+msgid "Antipasti"
+msgstr "Starters"
+
+msgid "Primi"
+msgstr "First courses"
+
+msgid "Secondi"
+msgstr "Main courses"
+
+msgid "Contorni"
+msgstr "Sides"
+
+msgid "Piatti unici"
+msgstr "One-dish meals"
+
+msgid "Zuppe e minestre"
+msgstr "Soups"
+
+msgid "Insalate"
+msgstr "Salads"
+
+msgid "Pane e lievitati"
+msgstr "Bread and baking"
+
+msgid "Snack e aperitivo"
+msgstr "Snacks and nibbles"
+
+#
+msgid "Salse e condimenti"
+msgstr "Sauces and dressings"
+
+msgid "Bevande"
+msgstr "Drinks"
+
+#
+msgid "Da foto"
+msgstr "From photos"
+
+#
+msgid "Da PDF"
+msgstr "From PDF"
+
+#
+msgid "Scritte a mano"
+msgstr "Written by hand"
+
+msgid "Dal piano"
+msgstr "From the plan"
+
+#
+#
+msgid "Dal frigo"
+msgstr "From the fridge"
+
+#
+msgid "Copiate"
+msgstr "Copied"
+
 msgid "Calorie (kcal)"
 msgstr "Calories (kcal)"
 
@@ -2849,9 +3135,6 @@ msgstr "Spices and condiments"
 
 msgid "Surgelati"
 msgstr "Frozen"
-
-msgid "Bevande"
-msgstr "Drinks"
 
 msgid "Altro"
 msgstr "Other"
@@ -3011,9 +3294,6 @@ msgstr "Write a list by hand, or create a plan and I'll work it out."
 
 msgid "Lista vuota"
 msgstr "Empty list"
-
-msgid "Dal piano"
-msgstr "From the plan"
 
 msgid "Liste fatte"
 msgstr "Finished lists"
