@@ -12,8 +12,10 @@ if not SECRET_KEY or SECRET_KEY in {"insecure-dev-key", "change-me-in-production
     raise ImproperlyConfigured("DJANGO_SECRET_KEY va impostata in produzione.")
 
 SECURE_SSL_REDIRECT = True
-# L'healthcheck di Docker parla HTTP diretto col container, senza proxy.
-SECURE_REDIRECT_EXEMPT = [r"^api/health$"]
+# L'healthcheck di Docker parla HTTP diretto col container, senza proxy; le
+# altre app della suite (Scontrino, ADR 0033) chiamano /api/suite/ in HTTP
+# sulla rete interna "cornhub", con un token d'app.
+SECURE_REDIRECT_EXEMPT = [r"^api/health$", r"^api/suite/"]
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
