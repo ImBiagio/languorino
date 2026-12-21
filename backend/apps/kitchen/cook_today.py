@@ -178,7 +178,7 @@ adesso con quello che c'e' in casa.
 
 In casa ci sono: {ingredients}.
 Pasto: {slot}. Tempo massimo: {minutes} minuti. Porzioni: {servings}.
-
+{tools}
 Persona:
 {profile}
 
@@ -200,8 +200,13 @@ def write_ideas(
     servings: int,
     language: str = "it",
 ) -> list[Recipe]:
+    from apps.plans.generation import tools_text
+    from apps.profiles.models import Profile, kitchen_tools_of
+
     profile, forbidden = user_profile_summary(user)
+    tools = kitchen_tools_of(Profile.objects.filter(user=user).first())
     prompt = IDEAS_PROMPT.format(
+        tools=tools_text(tools),
         count=IDEAS,
         ingredients=", ".join(names) or "(non specificato: usa ingredienti comuni)",
         slot=SLOT_NAMES.get(slot, "pranzo o cena"),

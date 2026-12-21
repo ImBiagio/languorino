@@ -58,6 +58,7 @@ import type {
 } from '../../lib/types'
 import { MEAL_OPTIONS } from '../profile/options'
 import { formatMinutes, formatQuantity, unitLabel } from '../recipes/options'
+import { BatchView } from './BatchPlanView'
 import { RepeatDialog, ScontrinoDialog, repeatLabel } from './PlanDialogs'
 import { GuidelinesButton } from './NutritionistPages'
 import { SharePlanDialog, SharedWithMe } from './SharedPlanPages'
@@ -239,6 +240,8 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
   })
   const weekDays = days.slice(week * 7, week * 7 + 7)
   const prep = PREP_OPTIONS.find((option) => option.value === plan.settings.prep_mode)
+  // Spesa e meal prep (ADR 0035): sessioni e preparazioni invece dei pasti.
+  const batch = plan.settings.style === 'batch'
   const mutationError = activate.error ?? regenerate.error ?? retry.error ?? remove.error
 
   return (
@@ -246,7 +249,8 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
       <header className="relative mb-4 overflow-hidden rounded-panel bg-primary px-5 py-5 text-on-primary md:px-7">
         <FoodPattern tone="dark" opacity={0.3} />
         <div className="relative flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1">
+          {/* Almeno 14rem: su telefono vanno a capo i bottoni, non il titolo in colonna. */}
+          <div className="min-w-[14rem] flex-1">
             <p className="text-body-medium opacity-90">
               {plan.status === 'active'
                 ? gettext('La tua preparazione')
@@ -260,6 +264,12 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
               {formatRange(plan.start_date, plan.end_date)}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-body-small opacity-90">
+              {batch && (
+                <span className="inline-flex items-center gap-1">
+                  <Icon name="shopping_basket" size={16} />
+                  {gettext('Spesa e meal prep')}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1">
                 <Icon name={prep?.icon ?? 'kitchen'} size={16} />
                 {prep?.label}
@@ -393,9 +403,13 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
           <Icon name="rate_review" size={24} />
           {/* Almeno 12rem: su telefono i bottoni vanno a capo, non il testo in colonna. */}
           <p className="min-w-[12rem] flex-1 text-body-medium">
-            {gettext(
-              'Controlla i pasti: cambia gli alimenti che non ti tornano, scegli le ricette, poi attiva: comparirà in “Oggi”.',
-            )}
+            {batch
+              ? gettext(
+                  'Controlla sessioni e spesa: togli le preparazioni che non ti tornano, poi attiva: comparirà in “Oggi”.',
+                )
+              : gettext(
+                  'Controlla i pasti: cambia gli alimenti che non ti tornano, scegli le ricette, poi attiva: comparirà in “Oggi”.',
+                )}
           </p>
           <button
             type="button"
@@ -428,7 +442,35 @@ function PlanView({ plan }: { plan: MealPlanDetail }) {
         </section>
       )}
 
-      {plan.meals.length > 0 && (
+      {batch && plan.prep_sessions.length > 0 && (
+        <>
+          {plan.weeks_total > 1 && (
+            <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto">
+              {Array.from({ length: plan.weeks_total }, (_, index) => (
+                <Chip
+                  key={index}
+                  label={interpolate(gettext('Settimana %s'), [index + 1])}
+                  selected={week === index}
+                  onClick={() => setWeek(index)}
+                />
+              ))}
+            </div>
+          )}
+          <BatchView
+            plan={plan}
+            week={week}
+            days={weekDays}
+            today={today}
+            onScontrino={
+              plan.status === 'active' || plan.status === 'draft'
+                ? () => setShopping(true)
+                : undefined
+            }
+          />
+        </>
+      )}
+
+      {!batch && plan.meals.length > 0 && (
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Segmented
@@ -511,7 +553,11 @@ function Generating({ plan }: { plan: MealPlanDetail }) {
           </span>
         </div>
       }
-      title={gettext('Sto componendo le settimane…')}
+      title={
+        plan.settings.style === 'batch'
+          ? gettext('Sto preparando spesa e sessioni…')
+          : gettext('Sto componendo le settimane…')
+      }
       description={
         plan.error
           ? gettext('In pausa: Gemini è sovraccarico, riprovo da solo tra qualche minuto.')

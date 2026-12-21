@@ -7,13 +7,21 @@ from django.utils.translation import gettext as _
 from pydantic import ValidationError as PydanticError
 from rest_framework import serializers
 
-from apps.profiles.models import MEAL_SLOT_ORDER, MealSlot
+from apps.profiles.models import MEAL_SLOT_ORDER, KitchenTool, MealSlot
 from apps.recipes.models import Difficulty, Recipe, RecipeBook, Unit
 from apps.recipes.serializers import RecipeListSerializer
 from apps.shopping.aggregate import TO_BASE
 
 from .foods import prepared_weekly
-from .models import MealPlan, NutritionistPlan, PlannedMeal, PrepMode
+from .models import (
+    MealPlan,
+    NutritionistPlan,
+    PlannedMeal,
+    PlanStyle,
+    Preparation,
+    PrepMode,
+    PrepSession,
+)
 from .nutritionist import NutritionistRules, clean_rules
 
 ALLOWED_DAYS = (7, 14, 21, 28)
@@ -27,6 +35,12 @@ class PlanSettingsSerializer(serializers.Serializer):
     slots = serializers.ListField(child=serializers.ChoiceField(choices=MealSlot.choices))
     servings = serializers.IntegerField(min_value=1, max_value=12)
     prep_mode = serializers.ChoiceField(choices=PrepMode.choices, default=PrepMode.NONE)
+    # Pasto per pasto o solo spesa e sessioni di meal prep (ADR 0035).
+    style = serializers.ChoiceField(choices=PlanStyle.choices, default=PlanStyle.MEALS)
+    # Gli strumenti in cucina (ADR 0035); senza, quelli del profilo.
+    tools = serializers.ListField(
+        child=serializers.ChoiceField(choices=KitchenTool.choices), required=False
+    )
     minutes = serializers.IntegerField(min_value=10, max_value=300, default=45)
     difficulty = serializers.ChoiceField(choices=Difficulty.choices, default=Difficulty.MEDIUM)
     use_cookbook = serializers.BooleanField(default=True)
@@ -91,6 +105,25 @@ class PlanSettingsSerializer(serializers.Serializer):
                     % {"n": (attrs["days"] + 6) // 7}
                 }
             )
+        if attrs["style"] == PlanStyle.BATCH and not {MealSlot.LUNCH, MealSlot.DINNER} & set(
+            attrs["slots"]
+        ):
+            raise serializers.ValidationError(
+                {"slots": _("Con spesa e meal prep scegli almeno il pranzo o la cena.")}
+            )
+        if attrs["style"] == PlanStyle.BATCH and attrs["prep_mode"] == PrepMode.NONE:
+            # Senza sessioni di cottura non c'e' niente da preparare in anticipo.
+            raise serializers.ValidationError(
+                {"prep_mode": _("Con spesa e meal prep scegli quando cucini in anticipo.")}
+            )
+        if "tools" in attrs:
+            chosen = set(attrs["tools"])
+        else:
+            from apps.profiles.models import Profile, kitchen_tools_of
+
+            user = self.context["request"].user
+            chosen = set(kitchen_tools_of(Profile.objects.filter(user=user).first()))
+        attrs["tools"] = [tool for tool in KitchenTool.values if tool in chosen]
         if not attrs["use_cookbook"] and not attrs["books"]:
             raise serializers.ValidationError(
                 {"books": _("Scegli almeno una fonte: il tuo ricettario o un ricettario PDF.")}
@@ -107,6 +140,8 @@ class PlanSettingsSerializer(serializers.Serializer):
             "slots": data["slots"],
             "servings": data["servings"],
             "prep_mode": data["prep_mode"],
+            "style": data["style"],
+            "tools": data["tools"],
             "minutes": data["minutes"],
             "difficulty": data["difficulty"],
             "sources": {"cookbook": data["use_cookbook"], "books": data["books"]},
@@ -310,11 +345,41 @@ class MealPlanSerializer(serializers.ModelSerializer):
         return plan.start_date + timedelta(days=plan.days - 1)
 
 
+class PreparationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Preparation
+        fields = [
+            "id",
+            "title",
+            "components",
+            "portions",
+            "slots",
+            "keeps_days",
+            "tools",
+            "method",
+            "diet_foods",
+            "note",
+            "done",
+        ]
+        read_only_fields = [field for field in fields if field != "done"]
+
+
+class PrepSessionSerializer(serializers.ModelSerializer):
+    items = PreparationSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = PrepSession
+        fields = ["id", "date", "stock", "covers", "ideas", "note", "items"]
+        read_only_fields = fields
+
+
 class MealPlanDetailSerializer(MealPlanSerializer):
     meals = PlannedMealSerializer(many=True, read_only=True)
+    # Il piano "spesa e meal prep" (ADR 0035): sessioni invece di pasti.
+    prep_sessions = PrepSessionSerializer(many=True, read_only=True)
 
     class Meta(MealPlanSerializer.Meta):
-        fields = [*MealPlanSerializer.Meta.fields, "meals"]
+        fields = [*MealPlanSerializer.Meta.fields, "meals", "prep_sessions"]
         read_only_fields = fields
 
 

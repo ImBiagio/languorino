@@ -28,6 +28,14 @@ class PrepMode(models.TextChoices):
     WEEKEND = "weekend", _("Domenica e mercoledì per tutta la settimana")
 
 
+class PlanStyle(models.TextChoices):
+    """Come si prepara il piano (ADR 0035): pasto per pasto, o solo spesa e
+    sessioni di meal prep, senza dire cosa si mangia ogni giorno."""
+
+    MEALS = "meals", _("Pasto per pasto")
+    BATCH = "batch", _("Spesa e meal prep")
+
+
 class MealPlan(BaseModel):
     class Status(models.TextChoices):
         GENERATING = "generating", _("In preparazione")
@@ -140,6 +148,65 @@ class PlannedMeal(models.Model):
 
     def __str__(self) -> str:
         return f"{self.date} {self.slot}: {self.recipe or '—'}"
+
+
+class PrepSession(models.Model):
+    """Una sessione di meal prep del piano "spesa e meal prep" (ADR 0035).
+
+    Il piano non dice cosa si mangia pasto per pasto: dice cosa cucinare in
+    ogni sessione (le basi: cereali, proteine, verdure, salse) e in quantita'
+    tale da coprire i pasti fino alla sessione dopo; i pasti si compongono
+    con le idee della sessione. Le "scorte" (``stock``) sono cio' che non si
+    cucina in sessione: colazioni, spuntini, frutta, da avere in casa.
+    """
+
+    plan = models.ForeignKey(MealPlan, on_delete=models.CASCADE, related_name="prep_sessions")
+    # Il giorno in cui si cucina (per le scorte: il primo giorno della settimana).
+    date = models.DateField()
+    stock = models.BooleanField(default=False)
+    # Quali pasti copre: ``[{"slot", "dates": [AAAA-MM-GG, ...]}]``.
+    covers = models.JSONField(default=list, blank=True)
+    # Come comporre i pasti con le preparazioni: ``[{"title", "uses": [titoli]}]``.
+    ideas = models.JSONField(default=list, blank=True)
+    # Cosa non torna (proteine che non coprono tutti i pasti...).
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["date", "-stock"]
+
+    def __str__(self) -> str:
+        return f"Sessione del {self.date}" + (" (scorte)" if self.stock else "")
+
+
+class Preparation(models.Model):
+    """Una preparazione della sessione: "riso integrale lessato", "ceci in
+    friggitrice". Le grammature sono a porzione (una persona, un pasto); la
+    spesa le moltiplica per ``portions`` e per le porzioni del piano."""
+
+    session = models.ForeignKey(PrepSession, on_delete=models.CASCADE, related_name="items")
+    position = models.PositiveSmallIntegerField(default=0)
+    title = models.CharField(max_length=120)
+    # ``[{"name", "quantity", "unit"}]`` a porzione, come ``PlannedMeal.components``.
+    components = models.JSONField(default=list, blank=True)
+    # Quanti pasti a persona copre.
+    portions = models.PositiveSmallIntegerField(default=1)
+    # Per quali pasti e', ``MealSlot``.
+    slots = models.JSONField(default=list, blank=True)
+    keeps_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Gli strumenti che usa (``KitchenTool``), solo fra quelli dell'utente.
+    tools = models.JSONField(default=list, blank=True)
+    method = models.CharField(max_length=400, blank=True)
+    # Gli alimenti delle frequenze settimanali che contiene (nomi delle regole).
+    diet_foods = models.JSONField(default=list, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    # Spuntata quando e' fatta (in sessione) o comprata (scorte).
+    done = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["session", "position"]
+
+    def __str__(self) -> str:
+        return self.title
 
 
 class NutritionistPlan(BaseModel):

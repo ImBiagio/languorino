@@ -28,7 +28,15 @@ from .ask import MAX_MESSAGES as ASK_MAX_MESSAGES
 from .estimate import ai_quantity, plan_quantity
 from .foods import updated_diet_foods
 from .generation import Component, Guard, clean_components, nutritionist_of
-from .models import MealPlan, NutritionistPlan, PlannedMeal, PlanShare, current_plan
+from .models import (
+    MealPlan,
+    NutritionistPlan,
+    PlannedMeal,
+    PlanShare,
+    Preparation,
+    PrepSession,
+    current_plan,
+)
 from .nutritionist import equivalents_for
 from .repeat import MAX_REPEAT_WEEKS, activate
 from .serializers import (
@@ -37,6 +45,7 @@ from .serializers import (
     NutritionistPlanSerializer,
     PlannedMealSerializer,
     PlanSettingsSerializer,
+    PreparationSerializer,
 )
 from .sharing import share_plan, visible_settings
 from .suggestions import same_dish, suggested_recipe_ids
@@ -71,7 +80,8 @@ def with_meals(queryset):
         Prefetch(
             "meals",
             queryset=PlannedMeal.objects.prefetch_related(Prefetch("recipe", queryset=recipes)),
-        )
+        ),
+        Prefetch("prep_sessions", queryset=PrepSession.objects.prefetch_related("items")),
     )
 
 
@@ -119,6 +129,12 @@ class PlanListView(APIView):
                 settings=options.to_settings(),
                 language=(get_language() or "it")[:2],
                 repeat_weeks=options.validated_data.get("repeat_weeks"),
+            )
+            # Gli strumenti in cucina si ricordano per il piano dopo (ADR 0035).
+            from apps.profiles.models import Profile
+
+            Profile.objects.filter(user=request.user).update(
+                kitchen_tools=options.validated_data["tools"]
             )
             enqueue_plan(plan)
         return _detail(request, plan, status.HTTP_202_ACCEPTED)
@@ -223,6 +239,7 @@ class PlanRegenerateView(APIView):
             )
         with transaction.atomic():
             plan.meals.all().delete()
+            plan.prep_sessions.all().delete()
             plan.weeks_done = 0
             plan.status = MealPlan.Status.GENERATING
             plan.error = ""
@@ -418,6 +435,82 @@ class PlannedMealView(APIView):
         meal = with_meals(plans_of(request.user)).get(pk=pk).meals.get(pk=meal.pk)
         context = suggested_context(request, [meal])
         return Response(PlannedMealSerializer(meal, context=context).data)
+
+
+class PreparationView(APIView):
+    """Una preparazione del piano "spesa e meal prep" (ADR 0035): spuntarla
+    quando e' fatta o comprata, o toglierla (esce anche dalla spesa)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _get(self, request, pk, item_id) -> Preparation:
+        return get_object_or_404(
+            Preparation.objects.select_related("session__plan"),
+            pk=item_id,
+            session__plan_id=pk,
+            session__plan__owner=request.user,
+        )
+
+    @extend_schema(request=PreparationSerializer, responses={200: PreparationSerializer})
+    def patch(self, request, pk, item_id):
+        item = self._get(request, pk, item_id)
+        serializer = PreparationSerializer(item, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, pk, item_id):
+        item = self._get(request, pk, item_id)
+        plan_id = item.session.plan_id
+        with transaction.atomic():
+            item.delete()
+            from apps.shopping.scontrino import schedule_push
+
+            schedule_push(plan_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PlanShoppingView(APIView):
+    """La spesa del piano, da guardare nell'app prima di mandarla a Scontrino
+    (ADR 0035): tutto il piano o una settimana (``?week=0``), sommata come
+    in Scontrino. I basilari (sale, olio) sono segnati "in dispensa"."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from datetime import timedelta
+
+        from apps.shopping.aggregate import build_items, plan_meals, preparation_lines
+
+        plan = get_object_or_404(plans_of(request.user), pk=pk)
+        start, end = plan.start_date, plan.start_date + timedelta(days=plan.days - 1)
+        week = request.query_params.get("week")
+        if week is not None:
+            try:
+                index = int(week)
+            except ValueError as exc:
+                raise serializers.ValidationError({"week": _("Settimana non valida.")}) from exc
+            if not 0 <= index < plan.weeks_total:
+                raise serializers.ValidationError({"week": _("Settimana non valida.")})
+            start = plan.start_date + timedelta(days=index * 7)
+            end = min(end, start + timedelta(days=6))
+        items = build_items(
+            list(plan_meals(plan, start, end)), extras=preparation_lines(plan, start, end)
+        )
+        return Response(
+            [
+                {
+                    "label": item["label"],
+                    "quantity": None if item["quantity"] is None else str(item["quantity"]),
+                    "unit": item["unit"],
+                    "category": item["category"],
+                    "in_pantry": item["in_pantry"],
+                    "sources": sorted({source["recipe"] for source in item["sources"]}),
+                }
+                for item in items
+            ]
+        )
 
 
 class PlannedMealSwapsView(APIView):

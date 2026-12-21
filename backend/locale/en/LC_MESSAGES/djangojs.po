@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:25+0100\n"
+"POT-Creation-Date: 2026-12-21 11:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -124,14 +124,12 @@ msgstr "Language"
 msgid "Vale per l'app e per le mail che ti mandiamo."
 msgstr "Applies to the app and to the emails we send you."
 
-#
 msgid "Non riesco a usare la fotocamera: controlla i permessi del browser."
 msgstr "I can't use the camera: check the browser permissions."
 
 msgid "La conversazione si è interrotta. Riprova."
 msgstr "The conversation dropped. Try again."
 
-#
 msgid "Ciao!"
 msgstr "Hi!"
 
@@ -141,11 +139,9 @@ msgstr "I can't use the microphone: check the browser permissions."
 msgid "La conversazione non è partita. Riprova."
 msgstr "The conversation didn't start. Try again."
 
-#
 msgid "Parla con Languorino"
 msgstr "Talk to Languorino"
 
-#
 msgid "Cambia fotocamera"
 msgstr "Switch camera"
 
@@ -170,7 +166,6 @@ msgstr "Listening"
 msgid "Chiedimi a voce, anche mostrandomi cosa hai davanti"
 msgstr "Ask me out loud, even showing me what's in front of you"
 
-#
 msgid "Tocca il cerchio per finire: la conversazione resta nella chat."
 msgstr "Tap the circle to finish: the conversation stays in the chat."
 
@@ -184,14 +179,12 @@ msgstr "Turn the microphone back on"
 msgid "Spegni il microfono"
 msgstr "Turn the microphone off"
 
-#
 msgid "Spegni la fotocamera"
 msgstr "Turn the camera off"
 
 msgid "Accendi la fotocamera"
 msgstr "Turn the camera on"
 
-#
 msgid "(foto)"
 msgstr "(photo)"
 
@@ -222,7 +215,6 @@ msgstr "Starts from your plan, but helps outside it too"
 msgid "Risponde con il tuo profilo e il tuo piano"
 msgstr "Answers from your profile and your plan"
 
-#
 msgid "Parla dal vivo"
 msgstr "Talk live"
 
@@ -232,7 +224,6 @@ msgstr "How it answers"
 msgid "Nuova conversazione"
 msgstr "New conversation"
 
-#
 msgid ""
 "Chiedimi quello che vuoi sui tuoi pasti: grammature, cosa mangi o cucini e "
 "quando, cosa dice il piano del nutrizionista. Puoi anche parlarmi o mandarmi "
@@ -245,7 +236,6 @@ msgstr ""
 msgid "Foto"
 msgstr "Photos"
 
-#
 msgid "Dal vivo"
 msgstr "Live"
 
@@ -255,7 +245,6 @@ msgstr "The photo goes with your question."
 msgid "Togli la foto"
 msgstr "Remove photo"
 
-#
 msgid "Manda una foto"
 msgstr "Send a photo"
 
@@ -263,7 +252,6 @@ msgstr "Send a photo"
 msgid "Ti ascolto… %s"
 msgstr "Listening… %s"
 
-#
 msgid "Cosa vuoi sapere?"
 msgstr "What do you want to know?"
 
@@ -273,26 +261,21 @@ msgstr "Write a question"
 msgid "Ferma e invia"
 msgstr "Stop and send"
 
-#
 msgid "Chiedi a voce"
 msgstr "Ask by voice"
 
 msgid "Invia"
 msgstr "Send"
 
-#
 msgid "Come risponde Languorino"
 msgstr "How Languorino answers"
 
-#
 msgid "Quanto è fedele al piano"
 msgstr "How closely it sticks to the plan"
 
-#
 msgid "Solo il piano"
 msgstr "Only the plan"
 
-#
 msgid "Risponde con il piano e le sostituzioni del nutrizionista."
 msgstr "Answers with the plan and the nutritionist's substitutions."
 
@@ -323,7 +306,6 @@ msgstr "Encouraging"
 msgid "Diretto"
 msgstr "Direct"
 
-#
 msgid "Risposte"
 msgstr "Answers"
 
@@ -397,6 +379,13 @@ msgstr "Your plan starts %s"
 
 msgid "Guarda cosa preparare per iniziare"
 msgstr "See what to prep to get started"
+
+msgid "Oggi cucini"
+msgstr "Today you cook"
+
+#, javascript-format
+msgid "Prossima sessione: %s"
+msgstr "Next session: %s"
 
 msgid "Oggi prepari anche"
 msgstr "Today you also prep"
@@ -671,20 +660,213 @@ msgstr "Get started"
 msgid "Avanti"
 msgstr "Next"
 
-msgid "Nuova preparazione"
-msgstr "New meal prep"
+msgid "a volontà"
+msgstr "as much as you like"
 
-msgid ""
-"Metto il tuo piano alimentare nei giorni: per ogni pasto ingredienti e "
-"quantità a persona, con il meal prep che preferisci. Sotto ti suggerisco le "
-"ricette per cucinarli."
-msgstr ""
-"I lay your eating plan out over the days: ingredients and amounts per person "
-"for every meal, with the meal prep you prefer. Below, I suggest recipes to "
-"cook them."
+msgid "Scorte della settimana"
+msgstr "Supplies for the week"
+
+#, javascript-format
+msgid "Sessione di %s"
+msgstr "Session on %s"
+
+#, javascript-format
+msgid "Da avere in casa per %s"
+msgstr "To keep at home for %s"
+
+#, javascript-format
+msgid "%s pasto a persona"
+msgid_plural "%s pasti a persona"
+msgstr[0] "%s meal per person"
+msgstr[1] "%s meals per person"
+
+msgid "Come comporre i pasti"
+msgstr "How to put meals together"
+
+msgid "Segna come comprata"
+msgstr "Mark as bought"
+
+msgid "Segna come fatta"
+msgstr "Mark as done"
+
+#, javascript-format
+msgid "%s volta"
+msgid_plural "%s volte"
+msgstr[0] "%s time"
+msgstr[1] "%s times"
+
+#, javascript-format
+msgid "%s pasto"
+msgid_plural "%s pasti"
+msgstr[0] "%s meal"
+msgstr[1] "%s meals"
+
+#, javascript-format
+msgid "%s giorno in frigo"
+msgid_plural "%s giorni in frigo"
+msgstr[0] "%s day in the fridge"
+msgstr[1] "%s days in the fridge"
+
+msgid "Togli la preparazione"
+msgstr "Remove the preparation"
+
+msgid "Togliere la preparazione?"
+msgstr "Remove the preparation?"
+
+msgid "Esce anche dalla spesa e da Scontrino."
+msgstr "It also leaves the shopping list and Scontrino."
+
+msgid "Togli"
+msgstr "Remove"
+
+#, javascript-format
+msgid "A porzione: %s"
+msgstr "Per portion: %s"
+
+msgid "Frequenze della settimana:"
+msgstr "This week's frequencies:"
+
+msgid "Frutta e verdura"
+msgstr "Fruit and vegetables"
+
+msgid "Carne e salumi"
+msgstr "Meat and cold cuts"
+
+msgid "Pesce"
+msgstr "Fish"
+
+msgid "Latticini e uova"
+msgstr "Dairy and eggs"
+
+msgid "Pane e forno"
+msgstr "Bread and bakery"
+
+msgid "Dispensa"
+msgstr "Pantry"
+
+msgid "Spezie e condimenti"
+msgstr "Spices and condiments"
+
+msgid "Surgelati"
+msgstr "Frozen"
+
+msgid "Bevande"
+msgstr "Drinks"
+
+msgid "Altro"
+msgstr "Other"
+
+msgid "La spesa"
+msgstr "Shopping"
+
+msgid "Questa settimana"
+msgstr "This week"
+
+msgid "Ancora niente da comprare."
+msgstr "Nothing to buy yet."
+
+#, javascript-format
+msgid "Di solito in casa: %s."
+msgstr "Usually at home: %s."
+
+msgid "Manda a Scontrino"
+msgstr "Send to Scontrino"
+
+msgid "Cosa segui e come ti organizzi"
+msgstr "What you follow and how you organise"
+
+msgid "Il piano alimentare da seguire e che tipo di preparazione vuoi."
+msgstr "The eating plan to follow and the kind of meal prep you want."
+
+msgid "Quando"
+msgstr "When"
 
 msgid "Quando e per quanto"
 msgstr "When and for how long"
+
+msgid "Da che giorno, quante settimane e se ripeterlo."
+msgstr "From which day, how many weeks and whether to repeat it."
+
+msgid "A tavola"
+msgstr "At the table"
+
+msgid "Quali pasti preparo e per quante persone."
+msgstr "Which meals I prepare and for how many people."
+
+msgid "In cucina"
+msgstr "In the kitchen"
+
+msgid "Quando cucini, con che strumenti e quanto tempo hai."
+msgstr "When you cook, with which tools and how much time you have."
+
+msgid "Preferenze"
+msgstr "Preferences"
+
+msgid "Facoltative: vanno bene anche così come sono."
+msgstr "Optional: they're fine as they are too."
+
+msgid "Riepilogo"
+msgstr "Summary"
+
+msgid "Controlla le scelte e preparo il piano."
+msgstr "Check your choices and I'll prepare the plan."
+
+msgid "Nuova preparazione"
+msgstr "New meal prep"
+
+msgid "Avanzamento"
+msgstr "Progress"
+
+msgid "Passi"
+msgstr "Steps"
+
+msgid "Prepara spesa e sessioni"
+msgstr "Prepare shopping and sessions"
+
+msgid "Prepara le settimane"
+msgstr "Prepare the weeks"
+
+msgid "Scegli il piano alimentare da seguire."
+msgstr "Choose the eating plan to follow."
+
+msgid "Scegli almeno un pasto."
+msgstr "Choose at least one meal."
+
+msgid "Con spesa e meal prep scegli almeno il pranzo o la cena."
+msgstr "With shopping and meal prep, choose at least lunch or dinner."
+
+msgid "Con spesa e meal prep scegli quando cucini in anticipo."
+msgstr "With shopping and meal prep, choose when you cook ahead."
+
+msgid "Scegli almeno una fonte per le ricette."
+msgstr "Choose at least one source for recipes."
+
+msgid "Il piano alimentare"
+msgstr "The eating plan"
+
+msgid "Dalle linee guida"
+msgstr "From the guidelines"
+
+msgid "Dal nutrizionista"
+msgstr "From the nutritionist"
+
+msgid "alla lettera"
+msgstr "to the letter"
+
+msgid "con alimenti equivalenti"
+msgstr "with equivalent foods"
+
+msgid ""
+"Prima serve il piano alimentare: cosa dovresti mangiare, con quantità e "
+"frequenze. Lo scrivo io dalle linee guida o lo carichi dal tuo "
+"nutrizionista; poi torni qui."
+msgstr ""
+"First you need an eating plan: what you should eat, with amounts and "
+"frequencies. I write it from the guidelines or you upload your "
+"nutritionist's; then come back here."
+
+msgid "Come vuoi organizzarti"
+msgstr "How you want to organise"
 
 #, javascript-format
 msgid "Da lunedì %s"
@@ -695,6 +877,9 @@ msgstr "From today"
 
 msgid "Primo giorno"
 msgstr "First day"
+
+msgid "Quanto dura"
+msgstr "How long"
 
 #, javascript-format
 msgid "%s settimana"
@@ -721,45 +906,39 @@ msgstr ""
 "A few days before, I'll prepare a new one with the same choices; when it "
 "starts it becomes the one in use."
 
-msgid "Il piano da seguire"
-msgstr "The plan to follow"
-
-msgid "Dalle linee guida"
-msgstr "From the guidelines"
-
-msgid "Dal nutrizionista"
-msgstr "From the nutritionist"
-
-msgid "alla lettera"
-msgstr "to the letter"
-
-msgid "con alimenti equivalenti"
-msgstr "with equivalent foods"
+msgid "Pasti"
+msgstr "Meals"
 
 msgid ""
-"Ogni pasto segue le sue opzioni e grammature; frequenze e alimenti da "
-"evitare li controllo io."
+"Pranzi e cene li cucini nelle sessioni; colazioni e spuntini diventano le "
+"scorte della settimana da avere in casa."
 msgstr ""
-"Every meal follows its options and amounts; I check frequencies and foods to "
-"avoid."
+"You cook lunches and dinners in the sessions; breakfasts and snacks become "
+"the week's supplies to keep at home."
 
-msgid ""
-"Prima serve il piano alimentare: cosa dovresti mangiare, con quantità e "
-"frequenze. Lo scrivo io dalle linee guida o lo carichi dal tuo "
-"nutrizionista; poi torni qui."
-msgstr ""
-"First you need an eating plan: what you should eat, with amounts and "
-"frequencies. I write it from the guidelines or you upload your "
-"nutritionist's; then come back here."
+msgid "Persone a tavola"
+msgstr "People at the table"
 
-msgid "Pasti e porzioni"
-msgstr "Meals and servings"
-
-msgid "Porzioni per pasto"
-msgstr "Servings per meal"
+msgid "Quando cucini"
+msgstr "When you cook"
 
 msgid "Meal prep"
 msgstr "Meal prep"
+
+msgid "Strumenti che hai"
+msgstr "Tools you have"
+
+msgid ""
+"Adatto ricette e preparazioni a quello che hai (in friggitrice ad aria "
+"invece che al forno, i legumi secchi in pentola a pressione). Me li ricordo "
+"per la prossima volta."
+msgstr ""
+"I adapt recipes and preparations to what you have (air fryer instead of "
+"oven, dried legumes in the pressure cooker). I'll remember them for next "
+"time."
+
+msgid "Tempo per ogni sessione"
+msgstr "Time for each session"
 
 msgid "Tempo per cucinare, ogni volta"
 msgstr "Time to cook, each time"
@@ -786,12 +965,6 @@ msgstr ""
 "Under every meal I suggest recipes that use those ingredients; if there are "
 "none, an idea I write in full when you open it."
 
-msgid "Scegli almeno una fonte."
-msgstr "Choose at least one source."
-
-msgid "Tag"
-msgstr "Tags"
-
 msgid "Solo ricette con questi tag"
 msgstr "Only recipes with these tags"
 
@@ -804,17 +977,65 @@ msgstr "Never recipes with these tags"
 msgid "Tag da escludere (es. “del cuore”)"
 msgstr "Tags to exclude (e.g. “favourite”)"
 
-msgid "Qualcosa da aggiungere?"
-msgstr "Anything to add?"
+msgid "Qualcosa da aggiungere? In parole tue"
+msgstr "Anything to add? In your own words"
 
-msgid "In parole tue"
-msgstr "In your own words"
+msgid "Es. “basi che si congelano, niente pesce il giovedì”."
+msgstr "E.g. “bases that freeze well, no fish on Thursday”."
 
 msgid "Es. “più proteine e pranzi leggeri da portare in ufficio”."
 msgstr "E.g. “more protein and light lunches to take to the office”."
 
-msgid "Prepara le settimane"
-msgstr "Prepare the weeks"
+msgid "Piano e modo"
+msgstr "Plan and style"
+
+msgid "Nessun piano scelto"
+msgstr "No plan chosen"
+
+#, javascript-format
+msgid "ogni settimana"
+msgid_plural "ogni %s settimane"
+msgstr[0] "every week"
+msgstr[1] "every %s weeks"
+
+msgid "una volta sola"
+msgstr "just once"
+
+#, javascript-format
+msgid "%s persona"
+msgid_plural "%s persone"
+msgstr[0] "%s person"
+msgstr[1] "%s people"
+
+msgid "nessuno strumento"
+msgstr "no tools"
+
+#, javascript-format
+msgid "senza %s"
+msgstr "without %s"
+
+msgid "nessuna in più"
+msgstr "nothing extra"
+
+msgid "Cambia"
+msgstr "Change"
+
+msgid ""
+"Ti preparo la spesa e, per ogni sessione, cosa cucinare e in che quantità, "
+"con idee per comporre i pasti. La spesa la mandi a Scontrino quando vuoi."
+msgstr ""
+"I'll prepare the shopping and, for each session, what to cook and how much, "
+"with ideas to put meals together. Send the shopping to Scontrino whenever "
+"you like."
+
+msgid ""
+"Metto il tuo piano alimentare nei giorni: per ogni pasto ingredienti e "
+"quantità a persona, con il meal prep che preferisci, e sotto le ricette per "
+"cucinarli."
+msgstr ""
+"I lay your eating plan out over the days: ingredients and amounts per person "
+"for every meal, with the meal prep you prefer, and recipes to cook them "
+"below."
 
 #, javascript-format
 msgid "Dal %s al %s"
@@ -844,12 +1065,6 @@ msgstr "To review"
 
 msgid "Confermato"
 msgstr "Confirmed"
-
-#, javascript-format
-msgid "%s pasto"
-msgid_plural "%s pasti"
-msgstr[0] "%s meal"
-msgstr[1] "%s meals"
 
 msgid "Senza nutrizionista"
 msgstr "Without a nutritionist"
@@ -937,9 +1152,6 @@ msgid ""
 msgstr ""
 "Equivalent dishes too, with the same portions and frequencies: more variety."
 
-msgid "Pasti"
-msgstr "Meals"
-
 #, javascript-format
 msgid "Togli %s"
 msgstr "Remove %s"
@@ -993,9 +1205,6 @@ msgstr "Food"
 msgid "Volte a settimana"
 msgstr "Times a week"
 
-msgid "Togli"
-msgstr "Remove"
-
 msgid "Aggiungi una frequenza"
 msgstr "Add a frequency"
 
@@ -1042,9 +1251,6 @@ msgstr "Reading…"
 msgid "Rileggi dai file"
 msgstr "Read again from the files"
 
-msgid "Manda a Scontrino"
-msgstr "Send to Scontrino"
-
 msgid "Scontrino non è collegato: la spesa si fa lì, nella lista della casa."
 msgstr ""
 "Scontrino isn't connected: shopping is done there, in the household list."
@@ -1052,7 +1258,6 @@ msgstr ""
 msgid "Il cibo del piano è su Scontrino"
 msgstr "The plan's food is on Scontrino"
 
-#
 msgid "La spesa del piano"
 msgstr "The plan's shopping"
 
@@ -1088,7 +1293,6 @@ msgstr "Resend now"
 msgid "Manda"
 msgstr "Send"
 
-#
 msgid "Mandalo da solo"
 msgstr "Send it automatically"
 
@@ -1103,7 +1307,6 @@ msgid_plural "Ogni piano va su Scontrino da solo %s giorni prima che cominci."
 msgstr[0] "Every plan goes to Scontrino by itself %s day before it starts."
 msgstr[1] "Every plan goes to Scontrino by itself %s days before it starts."
 
-#
 msgid "No, a mano"
 msgstr "No, by hand"
 
@@ -1122,7 +1325,6 @@ msgstr[1] "Repeats every %s weeks"
 msgid "Ripetuto"
 msgstr "Repeated"
 
-#
 msgid "Ripeti il piano"
 msgstr "Repeat the plan"
 
@@ -1140,7 +1342,6 @@ msgstr ""
 "A few days before, I'll prepare a new one with the same choices: meals, "
 "servings, meal prep, eating plan. When it starts it becomes the one in use."
 
-#
 msgid "Non ripetere"
 msgstr "Don't repeat"
 
@@ -1191,6 +1392,9 @@ msgstr "Archived meal prep"
 msgid "Preparazione in corso"
 msgstr "Meal prep in progress"
 
+msgid "Spesa e meal prep"
+msgstr "Shopping and meal prep"
+
 #, javascript-format
 msgid "%s porzione"
 msgid_plural "%s porzioni"
@@ -1223,6 +1427,13 @@ msgid "Rifai da capo"
 msgstr "Start over"
 
 msgid ""
+"Controlla sessioni e spesa: togli le preparazioni che non ti tornano, poi "
+"attiva: comparirà in “Oggi”."
+msgstr ""
+"Check sessions and shopping: remove the preparations that don't suit you, "
+"then activate: it will show up in “Today”."
+
+msgid ""
 "Controlla i pasti: cambia gli alimenti che non ti tornano, scegli le "
 "ricette, poi attiva: comparirà in “Oggi”."
 msgstr ""
@@ -1241,18 +1452,18 @@ msgstr "Redo"
 msgid "Attiva"
 msgstr "Activate"
 
+#, javascript-format
+msgid "Settimana %s"
+msgstr "Week %s"
+
 msgid "Cosa mangi"
 msgstr "What you eat"
 
 msgid "Cosa cucini"
 msgstr "What you cook"
 
-#, javascript-format
-msgid "Settimana %s"
-msgstr "Week %s"
-
-msgid "Frequenze della settimana:"
-msgstr "This week's frequencies:"
+msgid "Sto preparando spesa e sessioni…"
+msgstr "Preparing shopping and sessions…"
 
 msgid "Sto componendo le settimane…"
 msgstr "Putting the weeks together…"
@@ -1270,9 +1481,6 @@ msgstr "Weeks"
 
 msgid "Dieta, a persona:"
 msgstr "Diet, per person:"
-
-msgid "a volontà"
-msgstr "as much as you like"
 
 msgid "Pasto libero"
 msgstr "Free meal"
@@ -1460,7 +1668,6 @@ msgstr "Nothing suitable this time: try again, maybe with a craving."
 msgid "Fai vedere il tuo piano"
 msgstr "Share your plan"
 
-#
 msgid ""
 "Chi scegli vede il tuo piano di oggi e le sue ricette, sempre aggiornato, ma "
 "non può cambiarlo. La spesa la fate insieme su Scontrino, nella lista della "
@@ -1577,6 +1784,63 @@ msgstr "Sunday and Wednesday"
 msgid "Due sessioni grandi per tutta la settimana"
 msgstr "Two big sessions for the whole week"
 
+msgid "Pasto per pasto"
+msgstr "Meal by meal"
+
+msgid "Ti dico cosa mangiare a ogni pasto, giorno per giorno"
+msgstr "I tell you what to eat at every meal, day by day"
+
+msgid "Ingredienti e grammature per ogni pasto"
+msgstr "Ingredients and amounts for every meal"
+
+msgid "Ricette suggerite sotto ogni pasto"
+msgstr "Suggested recipes under every meal"
+
+msgid "La spesa di tutti i pasti"
+msgstr "The shopping for all the meals"
+
+msgid "Una spesa unica e poche sessioni in cui cucini le basi da combinare"
+msgstr "One shopping trip and a few sessions where you cook bases to combine"
+
+msgid "Cosa cucinare in ogni sessione e in che quantità"
+msgstr "What to cook in each session and how much"
+
+msgid "Idee per comporre i pasti con quello che hai pronto"
+msgstr "Ideas to put meals together with what you have ready"
+
+msgid "La spesa ottimizzata per le preparazioni"
+msgstr "Shopping optimised for the preparations"
+
+msgid "Fornelli"
+msgstr "Stove"
+
+msgid "Forno"
+msgstr "Oven"
+
+msgid "Friggitrice ad aria"
+msgstr "Air fryer"
+
+msgid "Microonde"
+msgstr "Microwave"
+
+msgid "Pentola a pressione"
+msgstr "Pressure cooker"
+
+msgid "Robot da cucina"
+msgstr "Food processor"
+
+msgid "Vaporiera"
+msgstr "Steamer"
+
+msgid "Slow cooker"
+msgstr "Slow cooker"
+
+msgid "Piastra o griglia"
+msgstr "Griddle or grill"
+
+msgid "Frullatore"
+msgstr "Blender"
+
 msgid "Quello che Languorino sa di te per proporti cosa mangiare."
 msgstr "What Languorino knows about you to suggest what to eat."
 
@@ -1675,9 +1939,6 @@ msgstr "Tree nuts"
 
 msgid "Arachidi"
 msgstr "Peanuts"
-
-msgid "Pesce"
-msgstr "Fish"
 
 msgid "Crostacei"
 msgstr "Crustaceans"
@@ -1823,12 +2084,6 @@ msgstr "Training, runs, matches: how often, usually."
 
 msgid "Mai"
 msgstr "Never"
-
-#, javascript-format
-msgid "%s volta"
-msgid_plural "%s volte"
-msgstr[0] "%s time"
-msgstr[1] "%s times"
 
 msgid "Per quante persone cucini?"
 msgstr "How many people do you cook for?"
@@ -2210,23 +2465,25 @@ msgstr ""
 msgid "Importa ricette"
 msgstr "Import recipes"
 
-#
 msgid "Da ovunque al ricettario"
 msgstr "From anywhere to your cookbook"
 
 msgid ""
 "Un reel, un sito, una foto del quaderno o un PDF: le leggo io, tu controlli "
 "e confermi."
-msgstr "A reel, a website, a photo of your notebook or a PDF: I read them, you check and confirm."
+msgstr ""
+"A reel, a website, a photo of your notebook or a PDF: I read them, you check "
+"and confirm."
 
-#
 msgid "Da un link"
 msgstr "From a link"
 
 msgid ""
 "Reel e video di Instagram, TikTok, YouTube e Facebook, o la pagina di un "
 "sito di ricette."
-msgstr "Reels and videos from Instagram, TikTok, YouTube and Facebook, or a recipe website."
+msgstr ""
+"Reels and videos from Instagram, TikTok, YouTube and Facebook, or a recipe "
+"website."
 
 msgid "Scatta o scegli dalla galleria, anche più pagine"
 msgstr "Take or pick from your gallery, several pages too"
@@ -2266,23 +2523,22 @@ msgstr "Read the recipes"
 msgid "Togli il file"
 msgstr "Remove file"
 
-#
 msgid "Sto ascoltando il video…"
 msgstr "Listening to the video…"
 
-#
 msgid "Sto leggendo il link…"
 msgstr "Reading the link…"
 
-#
 msgid "Ci vuole un minuto o due. Puoi anche uscire: la ritrovi nel ricettario."
-msgstr "It takes a minute or two. You can leave: you'll find it in your cookbook."
+msgstr ""
+"It takes a minute or two. You can leave: you'll find it in your cookbook."
 
-#
 msgid ""
 "Di solito bastano pochi secondi. Puoi anche uscire: la ritrovi nel "
 "ricettario."
-msgstr "It usually takes a few seconds. You can leave: you'll find it in your cookbook."
+msgstr ""
+"It usually takes a few seconds. You can leave: you'll find it in your "
+"cookbook."
 
 msgid "Sto leggendo le ricette…"
 msgstr "Reading the recipes…"
@@ -2301,7 +2557,6 @@ msgstr[1] ""
 "It usually takes less than a minute for %s files. You can leave: reading "
 "carries on and you'll find it in your cookbook."
 
-#
 msgid "Non sono riuscito a leggere il link"
 msgstr "I couldn't read the link"
 
@@ -2323,7 +2578,6 @@ msgstr "Try other files"
 msgid "Nella descrizione la ricetta non c’è"
 msgstr "The recipe isn't in the description"
 
-#
 msgid "Non ho trovato la ricetta"
 msgstr "I couldn't find the recipe"
 
@@ -2336,7 +2590,6 @@ msgstr "Not in the video either: try pasting the recipe text."
 msgid "Prova a incollare il testo della ricetta, o un altro link."
 msgstr "Try pasting the recipe text, or another link."
 
-#
 msgid "Prova con altro"
 msgstr "Try something else"
 
@@ -2407,7 +2660,6 @@ msgstr[1] "Add %s recipes"
 msgid "Incolla il link del reel o del sito, o il testo della ricetta"
 msgstr "Paste the reel or website link, or the recipe text"
 
-#
 msgid "Incolla"
 msgstr "Paste"
 
@@ -2418,11 +2670,9 @@ msgstr "It's already in your cookbook: “%s”."
 msgid "Apri"
 msgstr "Open"
 
-#
 msgid "Importa lo stesso"
 msgstr "Import anyway"
 
-#
 msgid "Mando…"
 msgstr "Sending…"
 
@@ -2432,7 +2682,9 @@ msgstr "Send it straight from Instagram, TikTok or YouTube"
 msgid ""
 "Installa Languorino sul telefono: in Chrome, menu ⋮ → “Aggiungi a schermata "
 "Home” (o “Installa app”)."
-msgstr "Install Languorino on your phone: in Chrome, menu ⋮ → “Add to Home screen” (or “Install app”)."
+msgstr ""
+"Install Languorino on your phone: in Chrome, menu ⋮ → “Add to Home screen” "
+"(or “Install app”)."
 
 msgid ""
 "Sul reel tocca Condividi → Altro (o “Condividi tramite”) e scegli Languorino."
@@ -2441,12 +2693,16 @@ msgstr "On the reel tap Share → More (or “Share via”) and pick Languorino.
 msgid ""
 "Si apre Languorino e legge la ricetta. Se l’avevi già installata e non "
 "compare, reinstallala."
-msgstr "Languorino opens and reads the recipe. If you had already installed it and it doesn't show up, reinstall it."
+msgstr ""
+"Languorino opens and reads the recipe. If you had already installed it and "
+"it doesn't show up, reinstall it."
 
 msgid ""
 "Su iPhone le app web non compaiono in Condividi: basta un comando rapido, da "
 "fare una volta sola."
-msgstr "On iPhone web apps don't show up in Share: a shortcut does it, and you set it up only once."
+msgstr ""
+"On iPhone web apps don't show up in Share: a shortcut does it, and you set "
+"it up only once."
 
 msgid "Apri l’app Comandi, tocca + e chiama il comando “Languorino”."
 msgstr "Open the Shortcuts app, tap + and name the shortcut “Languorino”."
@@ -2454,7 +2710,9 @@ msgstr "Open the Shortcuts app, tap + and name the shortcut “Languorino”."
 msgid ""
 "Nelle impostazioni del comando (i) attiva “Mostra nel foglio di "
 "condivisione”; come input lascia URL e testo."
-msgstr "In the shortcut settings (i) turn on “Show in Share Sheet”; as input keep URLs and text."
+msgstr ""
+"In the shortcut settings (i) turn on “Show in Share Sheet”; as input keep "
+"URLs and text."
 
 msgid "Aggiungi l’azione “Codifica URL” con “Input comando rapido”."
 msgstr "Add the “URL Encode” action with “Shortcut Input”."
@@ -2462,29 +2720,29 @@ msgstr "Add the “URL Encode” action with “Shortcut Input”."
 msgid ""
 "Aggiungi l’azione “Apri URL” e scrivi questo indirizzo seguito da “URL "
 "codificato”:"
-msgstr "Add the “Open URLs” action and type this address followed by “URL Encoded Text”:"
+msgstr ""
+"Add the “Open URLs” action and type this address followed by “URL Encoded "
+"Text”:"
 
-#
 msgid "Copia"
 msgstr "Copy"
 
 msgid ""
 "Sul reel tocca Condividi → … (Altro) → Languorino. La prima volta Safari "
 "chiede di entrare."
-msgstr "On the reel tap Share → … (More) → Languorino. The first time Safari asks you to sign in."
+msgstr ""
+"On the reel tap Share → … (More) → Languorino. The first time Safari asks "
+"you to sign in."
 
 msgid "Ricetta da un link"
 msgstr "Recipe from a link"
 
-#
 msgid "Ricevuto!"
 msgstr "Got it!"
 
-#
 msgid "Mando il link a Languorino…"
 msgstr "Sending the link to Languorino…"
 
-#
 msgid "Ce l’hai già nel ricettario"
 msgstr "It's already in your cookbook"
 
@@ -2556,7 +2814,6 @@ msgstr[1] "Ingredient (for %s servings)"
 msgid "Non sono riuscito a stimarli. Riprova."
 msgstr "I couldn't estimate them. Try again."
 
-#
 msgid "Togli dalle preferite"
 msgstr "Remove from favourites"
 
@@ -2736,6 +2993,9 @@ msgstr ""
 "Optional, per serving. If you leave them empty you can have AI estimate them "
 "from the recipe."
 
+msgid "Tag"
+msgstr "Tags"
+
 msgid ""
 "Per ritrovarla e per includerla o escluderla dal piano (es. “del cuore”, "
 "“veloce”)."
@@ -2804,11 +3064,9 @@ msgstr "Back to the category drawing"
 msgid "Un’immagine del piatto creata dall’AI, in meno di un minuto"
 msgstr "An image of the dish made by AI, in under a minute"
 
-#
 msgid "Modificate di recente"
 msgstr "Recently edited"
 
-#
 msgid "Aggiunte di recente"
 msgstr "Recently added"
 
@@ -2840,7 +3098,6 @@ msgstr "All"
 msgid "Preferite · %s"
 msgstr "Favourites · %s"
 
-#
 msgid "Senza portata"
 msgstr "No course"
 
@@ -2850,11 +3107,12 @@ msgstr "Sort"
 msgid "Il ricettario è vuoto"
 msgstr "Your cookbook is empty"
 
-#
 msgid ""
 "Manda le ricette dei reel, fotografa quelle di casa o scrivile tu: il piano "
 "alimentare partirà da queste."
-msgstr "Send recipes from reels, snap the ones at home or write them yourself: your meal plan will start from these."
+msgstr ""
+"Send recipes from reels, snap the ones at home or write them yourself: your "
+"meal plan will start from these."
 
 msgid "Da foto o PDF"
 msgstr "From photo or PDF"
@@ -2865,14 +3123,12 @@ msgstr "Write your first recipe"
 msgid "Prova a togliere un filtro o a cercare un’altra parola."
 msgstr "Try removing a filter or searching for another word."
 
-#
 msgid "Togli i filtri"
 msgstr "Clear filters"
 
 msgid "Adatte a me"
 msgstr "Right for me"
 
-#
 msgid "Per il meal prep"
 msgstr "For meal prep"
 
@@ -2889,14 +3145,12 @@ msgstr "Without your allergies, intolerances and what you dislike"
 msgid "Durano almeno 3 giorni in frigo, o si congelano"
 msgstr "Keep at least 3 days in the fridge, or can be frozen"
 
-#
 msgid "Per quale pasto"
 msgstr "For which meal"
 
 msgid "Da dove vengono"
 msgstr "Where they come from"
 
-#
 msgid "Mostra le ricette"
 msgstr "Show recipes"
 
@@ -2939,7 +3193,6 @@ msgstr "Write it by hand"
 msgid "Ingredienti dal catalogo, passi, tag"
 msgstr "Ingredients from the catalogue, steps, tags"
 
-#
 msgid "Raccontala a voce"
 msgstr "Tell it out loud"
 
@@ -3072,34 +3325,24 @@ msgstr "Bread and baking"
 msgid "Snack e aperitivo"
 msgstr "Snacks and nibbles"
 
-#
 msgid "Salse e condimenti"
 msgstr "Sauces and dressings"
 
-msgid "Bevande"
-msgstr "Drinks"
-
-#
 msgid "Da foto"
 msgstr "From photos"
 
-#
 msgid "Da PDF"
 msgstr "From PDF"
 
-#
 msgid "Scritte a mano"
 msgstr "Written by hand"
 
 msgid "Dal piano"
 msgstr "From the plan"
 
-#
-#
 msgid "Dal frigo"
 msgstr "From the fridge"
 
-#
 msgid "Copiate"
 msgstr "Copied"
 
@@ -3114,30 +3357,6 @@ msgstr "Carbs (g)"
 
 msgid "Grassi (g)"
 msgstr "Fat (g)"
-
-msgid "Frutta e verdura"
-msgstr "Fruit and vegetables"
-
-msgid "Carne e salumi"
-msgstr "Meat and cold cuts"
-
-msgid "Latticini e uova"
-msgstr "Dairy and eggs"
-
-msgid "Pane e forno"
-msgstr "Bread and bakery"
-
-msgid "Dispensa"
-msgstr "Pantry"
-
-msgid "Spezie e condimenti"
-msgstr "Spices and condiments"
-
-msgid "Surgelati"
-msgstr "Frozen"
-
-msgid "Altro"
-msgstr "Other"
 
 msgid "pz"
 msgstr "pcs"
@@ -3184,224 +3403,6 @@ msgstr[1] "cans"
 
 msgid "q.b."
 msgstr "to taste"
-
-msgid "ogni giorno"
-msgstr "every day"
-
-#, javascript-format
-msgid "%s volta a settimana"
-msgid_plural "%s volte a settimana"
-msgstr[0] "%s time a week"
-msgstr[1] "%s times a week"
-
-msgid "Da comprare sempre"
-msgstr "Always buy"
-
-msgid "Spesa"
-msgstr "Shopping"
-
-msgid "Ricorrenti"
-msgstr "Recurring"
-
-msgid ""
-"Le cose che compri sempre, anche se non sono nei pasti preparati: la "
-"colazione, le merende, il caffè, il detersivo. Le aggiungo alla spesa per i "
-"giorni della lista, insieme a quello che serve per il piano."
-msgstr ""
-"The things you always buy, even if they are not in the prepared meals: "
-"breakfast, snacks, coffee, washing-up liquid. I add them to the shopping for "
-"the days of the list, together with what the plan needs."
-
-msgid "Aggiungi (es. caffè, detersivo)"
-msgstr "Add (e.g. coffee, washing-up liquid)"
-
-msgid "Nessun ricorrente"
-msgstr "No recurring items"
-
-msgid "Scrivine uno sopra o sceglili dal tuo piano alimentare qui sotto."
-msgstr "Write one above or pick them from your eating plan below."
-
-msgid "Togli dalla spesa"
-msgstr "Remove from shopping"
-
-msgid "Metti in spesa"
-msgstr "Add to shopping"
-
-#, javascript-format
-msgid "Togli “%s” dai ricorrenti"
-msgstr "Remove “%s” from recurring items"
-
-msgid "Modifica il ricorrente"
-msgstr "Edit the recurring item"
-
-msgid "Cosa"
-msgstr "What"
-
-msgid "Quantità per volta"
-msgstr "Quantity each time"
-
-msgid "Facoltativa"
-msgstr "Optional"
-
-msgid ""
-"La quantità è per tutta la casa. Per una spesa di 3 giorni conto 3/7 delle "
-"volte, per due settimane il doppio."
-msgstr ""
-"The quantity is for the whole household. For 3 days of shopping I count 3/7 "
-"of the times, for two weeks twice as many."
-
-msgid "Dal tuo piano alimentare"
-msgstr "From your eating plan"
-
-msgid ""
-"Con un piano alimentare confermato ti propongo qui gli alimenti di colazione "
-"e merende."
-msgstr ""
-"With a confirmed eating plan I suggest here the foods for breakfast and "
-"snacks."
-
-msgid ""
-"I pasti del piano sono già tutti nella preparazione: la spesa li prende da "
-"lì."
-msgstr ""
-"All the plan's meals are already in the meal prep: the shopping takes them "
-"from there."
-
-#, javascript-format
-msgid ""
-"Da “%s”, i pasti che non prepari. Spunta per aggiungere ai ricorrenti, togli "
-"la spunta per levarlo. Le volte a settimana dividono i 7 giorni fra le "
-"opzioni: dopo puoi cambiarle."
-msgstr ""
-"From “%s”, the meals you don't prep. Tick to add to your recurring items, "
-"untick to remove. Times a week split the 7 days across the options: you can "
-"change them later."
-
-msgid "Togli tutti"
-msgstr "Remove all"
-
-msgid "Aggiungi tutti"
-msgstr "Add all"
-
-msgid "Nessuna lista aperta"
-msgstr "No open list"
-
-msgid "Calcolo io cosa comprare dal tuo piano, già diviso per reparto."
-msgstr "I'll work out what to buy from your plan, already split by aisle."
-
-msgid "Scrivi una lista a mano, o crea un piano e la calcolo io."
-msgstr "Write a list by hand, or create a plan and I'll work it out."
-
-msgid "Lista vuota"
-msgstr "Empty list"
-
-msgid "Liste fatte"
-msgstr "Finished lists"
-
-#, javascript-format
-msgid "di %s"
-msgstr "by %s"
-
-msgid "Prossimi 3 giorni"
-msgstr "Next 3 days"
-
-msgid "Una settimana"
-msgstr "One week"
-
-msgid "Fino alla fine del piano"
-msgstr "Until the end of the plan"
-
-msgid "Per quali giorni fai la spesa?"
-msgstr "Which days are you shopping for?"
-
-msgid "Aggiungi i ricorrenti"
-msgstr "Add the recurring items"
-
-#, javascript-format
-msgid "%s cosa che compri sempre, per questi giorni"
-msgid_plural "%s cose che compri sempre, per questi giorni"
-msgstr[0] "%s thing you always buy, for these days"
-msgstr[1] "%s things you always buy, for these days"
-
-msgid "Scegli colazione, merende e cose che compri sempre"
-msgstr "Choose breakfast, snacks and things you always buy"
-
-msgid "Spesa fatta"
-msgstr "Shopping done"
-
-msgid "Lista della spesa"
-msgstr "Shopping list"
-
-#, javascript-format
-msgid "Lista di %s, la fate insieme"
-msgstr "%s's list, you shop together"
-
-#, javascript-format
-msgid "%s di %s nel carrello"
-msgstr "%s of %s in the cart"
-
-msgid "Nel carrello"
-msgstr "In the cart"
-
-msgid "Ricalcola dal piano"
-msgstr "Recalculate from the plan"
-
-msgid "Ricalcola i ricorrenti"
-msgstr "Recalculate the recurring items"
-
-msgid "Elimina la lista"
-msgstr "Delete the list"
-
-msgid "Eliminare la lista?"
-msgstr "Delete the list?"
-
-msgid "Scegli"
-msgstr "Choose"
-
-msgid "Niente da comprare"
-msgstr "Nothing to buy"
-
-#, javascript-format
-msgid "Ce l’ho già (%s)"
-msgstr "Already have it (%s)"
-
-msgid "Riapri la lista"
-msgstr "Reopen the list"
-
-msgid "Altre liste aperte"
-msgstr "Other open lists"
-
-msgid "Altre liste aperte:"
-msgstr "Other open lists:"
-
-#, javascript-format
-msgid "%s (di %s)"
-msgstr "%s (by %s)"
-
-msgid "Aggiungi qualcosa (es. detersivo, pane)"
-msgstr "Add something (e.g. washing-up liquid, bread)"
-
-msgid "Da comprare"
-msgstr "To buy"
-
-msgid "Ce l’ho già"
-msgstr "Already have it"
-
-msgid "Modifica la voce"
-msgstr "Edit item"
-
-#, javascript-format
-msgid "Quantità (%s)"
-msgstr "Quantity (%s)"
-
-#, javascript-format
-msgid "Serve per %s pasto del piano."
-msgid_plural "Serve per %s pasti del piano."
-msgstr[0] "Needed for %s meal in the plan."
-msgstr[1] "Needed for %s meals in the plan."
-
-msgid "Se la cambi, ricalcolando dal piano resta com’è."
-msgstr "If you change it, recalculating from the plan leaves it as it is."
 
 #, javascript-format
 msgid "Errore %s"

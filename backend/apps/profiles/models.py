@@ -53,6 +53,33 @@ class MealSlot(models.TextChoices):
     DINNER = "dinner", _("Cena")
 
 
+class KitchenTool(models.TextChoices):
+    """Gli strumenti in cucina (ADR 0035): il piano li usa per scegliere e
+    adattare le ricette (in friggitrice ad aria invece che al forno, la
+    pentola a pressione per i legumi secchi)."""
+
+    STOVE = "stove", _("Fornelli")
+    OVEN = "oven", _("Forno")
+    AIR_FRYER = "air_fryer", _("Friggitrice ad aria")
+    MICROWAVE = "microwave", _("Microonde")
+    PRESSURE_COOKER = "pressure_cooker", _("Pentola a pressione")
+    FOOD_PROCESSOR = "food_processor", _("Robot da cucina (tipo Bimby)")
+    STEAMER = "steamer", _("Vaporiera")
+    SLOW_COOKER = "slow_cooker", _("Slow cooker")
+    GRILL = "grill", _("Piastra o griglia")
+    BLENDER = "blender", _("Frullatore")
+
+
+# Chi non ha mai scelto: quello che c'e' in quasi tutte le cucine.
+DEFAULT_KITCHEN_TOOLS = [KitchenTool.STOVE.value, KitchenTool.OVEN.value]
+
+
+def kitchen_tools_of(profile: Profile | None) -> list[str]:
+    """Gli strumenti dell'utente, coi default se non li ha mai scelti."""
+    saved = profile.kitchen_tools if profile is not None else None
+    return list(saved) if saved is not None else list(DEFAULT_KITCHEN_TOOLS)
+
+
 # In ordine di giornata: le liste di pasti si salvano sempre cosi'.
 MEAL_SLOT_ORDER = [slot.value for slot in MealSlot]
 
@@ -129,6 +156,10 @@ class Profile(BaseModel):
     scontrino_auto_days = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MaxValueValidator(14)]
     )
+    # Gli strumenti in cucina (ADR 0035), ``KitchenTool``: li propone la
+    # creazione del piano e li ricorda l'ultima scelta. Vuoto (null) = mai
+    # scelti, valgono i default; nullable per i container vecchi in deploy.
+    kitchen_tools = models.JSONField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"Profilo di {self.user}"

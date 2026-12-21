@@ -6,7 +6,15 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .allergens import detect_allergen
-from .models import ASK_DEFAULTS, MEAL_SLOT_ORDER, FoodPreference, Profile, ask_settings_of
+from .models import (
+    ASK_DEFAULTS,
+    MEAL_SLOT_ORDER,
+    FoodPreference,
+    KitchenTool,
+    Profile,
+    ask_settings_of,
+    kitchen_tools_of,
+)
 
 MAX_CONDITIONS = 20
 
@@ -73,6 +81,9 @@ class ProfileSerializer(serializers.ModelSerializer):
     conditions = serializers.ListField(
         child=serializers.CharField(allow_blank=True, max_length=120), required=False
     )
+    kitchen_tools = serializers.ListField(
+        child=serializers.ChoiceField(choices=KitchenTool.choices), required=False
+    )
 
     class Meta:
         model = Profile
@@ -94,6 +105,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "household_size",
             "ask_settings",
             "scontrino_auto_days",
+            "kitchen_tools",
             "onboarding_completed",
             "preferences",
         ]
@@ -129,7 +141,13 @@ class ProfileSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         # Sempre completo, coi default per quello che non si e' mai scelto.
         data["ask_settings"] = ask_settings_of(instance)
+        data["kitchen_tools"] = kitchen_tools_of(instance)
         return data
+
+    def validate_kitchen_tools(self, value: list[str]) -> list[str]:
+        # In ordine di lista e senza doppioni, qualunque sia l'ordine dei tocchi.
+        chosen = set(value)
+        return [tool for tool in KitchenTool.values if tool in chosen]
 
     def validate_ask_settings(self, value):
         # Si uniscono a quelle salvate: basta mandare quella che cambia.

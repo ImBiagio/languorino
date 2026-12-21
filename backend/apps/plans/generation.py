@@ -41,7 +41,7 @@ from apps.recipes.models import Recipe, RecipeIngredient
 from apps.recipes.services import PreferenceIndex, match_ingredient, recipe_allergens
 
 from .foods import food_matches, is_side_food, prepared_weekly, side_only_foods, side_rule
-from .models import MealPlan, NutritionistPlan, PlannedMeal
+from .models import MealPlan, NutritionistPlan, PlannedMeal, PlanStyle
 from .schedule import plan_dates, schedule
 
 logger = logging.getLogger(__name__)
@@ -64,6 +64,19 @@ SLOT_NAMES = {
     MealSlot.LUNCH: "pranzo",
     MealSlot.AFTERNOON_SNACK: "merenda",
     MealSlot.DINNER: "cena",
+}
+# Gli strumenti in cucina (ADR 0035) come li legge l'LLM.
+TOOL_NAMES = {
+    "stove": "fornelli",
+    "oven": "forno",
+    "air_fryer": "friggitrice ad aria",
+    "microwave": "microonde",
+    "pressure_cooker": "pentola a pressione",
+    "food_processor": "robot da cucina (tipo Bimby)",
+    "steamer": "vaporiera",
+    "slow_cooker": "slow cooker",
+    "grill": "piastra o griglia",
+    "blender": "frullatore",
 }
 GOAL_NAMES = {
     "lose_weight": "perdere peso",
@@ -168,6 +181,25 @@ def describe_candidate(number: int, recipe: Recipe) -> str:
     if dislikes := getattr(recipe, "dislikes", []):
         parts.append("CONTIENE COSE CHE NON PIACCIONO: " + ", ".join(dislikes))
     return " — ".join(parts)
+
+
+def tools_text(tools: list[str] | None) -> str:
+    """La riga del prompt sugli strumenti in cucina (ADR 0035), con la regola
+    per adattare le ricette. Vuota per i piani nati prima, che non li hanno."""
+    if tools is None:
+        return ""
+    names = [TOOL_NAMES[tool] for tool in tools if tool in TOOL_NAMES]
+    if not names:
+        return (
+            "Strumenti in cucina: nessuno. Solo piatti a crudo o da assemblare, senza "
+            "cottura.\n"
+        )
+    return (
+        f"Strumenti in cucina: {', '.join(names)}. Ricette e idee solo con questi: se "
+        "una ricetta usa uno strumento che manca, adattala (es. friggitrice ad aria al "
+        "posto del forno, pentola a pressione per i legumi secchi) o scegline un'altra; "
+        "quando c'e', preferisci lo strumento che fa prima o sporca meno.\n"
+    )
 
 
 # --- profilo ridotto (progettazione, principio 4) ---------------------------------------
@@ -278,7 +310,7 @@ ricette per cucinarli. Rispondi solo col JSON richiesto.
 
 {rules}{goal}
 Porzioni per pasto: {servings} (le grammature sono a persona: le moltiplica il codice).
-
+{tools}
 Pasti da comporre (giorno, pasto, giorni di attesa in frigo fra cottura e pasto):
 {slots}
 
@@ -865,6 +897,12 @@ def date_of(text: str) -> date:
 def generate_week(plan: MealPlan, week: int) -> None:
     """Compone e salva i pasti della settimana ``week`` (0 = la prima)."""
     options = plan.settings
+    if options.get("style") == PlanStyle.BATCH:
+        # Spesa e meal prep (ADR 0035): sessioni invece di pasti.
+        from .batch import generate_batch_week
+
+        generate_batch_week(plan, week)
+        return
     state = Week(plan, week)
     goal = ""
     if note := options.get("goal_note"):
@@ -875,6 +913,7 @@ def generate_week(plan: MealPlan, week: int) -> None:
         rules=_rules_block(state.nutritionist, state.slots),
         goal=goal,
         servings=options.get("servings", 1),
+        tools=tools_text(options.get("tools")),
         slots=_slot_lines(state.rows),
         candidates=state.candidates_text(),
         leftovers=LEFTOVERS_RULE if state.leftovers else "",

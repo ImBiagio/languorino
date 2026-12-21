@@ -33,6 +33,7 @@ import { gettext, interpolate, ngettext } from '../../lib/i18n'
 import type { MealPlanDetail } from '../../lib/types'
 import { formatQuantity } from '../recipes/options'
 import { addDays, formatRange, todayIso } from './dates'
+import { BatchView } from './BatchPlanView'
 import { CookView, EatView, RecipeLinkContext, SuggestionLinksContext } from './PlanPages'
 
 /* ------------------------------------------- dialogo "fallo vedere" ---- */
@@ -258,6 +259,57 @@ function ReadOnlyPlan({ plan, owner }: { plan: MealPlanDetail; owner: string }) 
           )}
         </div>
       </header>
+      {plan.settings.style === 'batch' ? (
+        <>
+          {plan.weeks_total > 1 && (
+            <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto">
+              {Array.from({ length: plan.weeks_total }, (_, index) => (
+                <Chip
+                  key={index}
+                  label={interpolate(gettext('Settimana %s'), [index + 1])}
+                  selected={week === index}
+                  onClick={() => setWeek(index)}
+                />
+              ))}
+            </div>
+          )}
+          {/* Spesa e meal prep (ADR 0035): le sessioni, senza spesa ne' spunte. */}
+          <BatchView plan={plan} week={week} days={weekDays} today={today} readOnly />
+        </>
+      ) : (
+        <SharedMeals
+          plan={plan}
+          view={view}
+          setView={setView}
+          week={week}
+          setWeek={setWeek}
+          weekDays={weekDays}
+          today={today}
+        />
+      )}
+    </>
+  )
+}
+
+function SharedMeals({
+  plan,
+  view,
+  setView,
+  week,
+  setWeek,
+  weekDays,
+  today,
+}: {
+  plan: MealPlanDetail
+  view: 'eat' | 'cook'
+  setView: (view: 'eat' | 'cook') => void
+  week: number
+  setWeek: (week: number) => void
+  weekDays: string[]
+  today: string
+}) {
+  return (
+    <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented
           value={view}

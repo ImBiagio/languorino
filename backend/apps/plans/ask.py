@@ -242,6 +242,28 @@ def _meals(plan: MealPlan, start: date, end: date):
     )
 
 
+def _batch_lines(plan: MealPlan, start: date, stop: date, today: date) -> list[str]:
+    """Il piano "spesa e meal prep" (ADR 0035): niente pasti fissi, le
+    sessioni di cucina con le preparazioni da combinare e le scorte."""
+    from .generation import components_text
+
+    lines = [
+        "Piano di spesa e meal prep: non c'e' un menu pasto per pasto. In ogni sessione "
+        "si cucinano le basi (a porzione, per persona) e i pasti si compongono con quelle."
+    ]
+    sessions = plan.prep_sessions.filter(date__gte=start - timedelta(days=7), date__lte=stop)
+    for session in sessions.prefetch_related("items"):
+        title = "Scorte della settimana" if session.stock else "Sessione di cucina"
+        lines.append(f"\n{title} di {_day(session.date, today)}:")
+        for item in session.items.all():
+            extra = f", per {item.portions} pasti a persona" if item.portions else ""
+            done = ", già fatta" if item.done else ""
+            lines.append(f"- {item.title}{extra}{done}: {components_text(item.components)}")
+        if session.ideas:
+            lines.append("  idee: " + "; ".join(idea["title"] for idea in session.ideas))
+    return lines
+
+
 def plan_text(
     plan: MealPlan | None,
     today: date,
@@ -264,6 +286,9 @@ def plan_text(
             f"Qui ci sono solo i giorni dal {max(start, plan.start_date).isoformat()} "
             f"al {min(stop, end).isoformat()}: per gli altri guarda la pagina del piano."
         )
+    if plan.settings.get("style") == "batch":
+        lines.extend(_batch_lines(plan, start, stop, today))
+        return "\n".join(lines)
     portion_of = PlannedMealSerializer().get_portion
     slot_order = list(SLOT_NAMES)
     by_day: dict[date, list[PlannedMeal]] = defaultdict(list)

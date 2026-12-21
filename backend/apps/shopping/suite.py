@@ -37,7 +37,7 @@ from apps.core import cornhub
 from apps.plans.models import MealPlan
 
 from . import scontrino
-from .aggregate import _label, build_items, plan_meals
+from .aggregate import _label, build_items, plan_meals, preparation_lines
 
 # Un token d'app vive pochi minuti: uno piu' lungo e' un errore di cornhub o
 # un token rubato da riusare.
@@ -147,14 +147,19 @@ class PlansView(APIView):
                 "end_date": plan.end_date,
                 "status": plan.status,
                 "sent": plan.scontrino_sent_at is not None,
+                "style": plan.settings.get("style") or "meals",
             })
-            meals = list(plan_meals(plan, max(start, plan.start_date), min(end, plan.end_date)))
+            first, last = max(start, plan.start_date), min(end, plan.end_date)
+            meals = list(plan_meals(plan, first, last))
             titles = _titles(meals)
             for meal in meals:
                 days.setdefault(meal.date, []).append(
                     {"slot": meal.slot, "label": _label(meal, titles)}
                 )
-            for item in build_items(meals):
+            # Con spesa e meal prep (ADR 0035) il cibo sta nelle preparazioni
+            # delle sessioni che cadono in quei giorni: si cucina li', quindi
+            # la spesa serve prima.
+            for item in build_items(meals, extras=preparation_lines(plan, first, last)):
                 if item["in_pantry"]:
                     continue
                 food.append({

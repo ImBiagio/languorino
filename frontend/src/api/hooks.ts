@@ -44,6 +44,9 @@ import type {
   RecipeComment,
   Visibility,
   PlanShares,
+  PlanShoppingItem,
+  Preparation,
+  PrepSession,
   SharedPlan,
   ScontrinoPush,
   Tag,
@@ -68,6 +71,7 @@ export const keys = {
   book: (id: UUID) => ['books', id] as const,
   plans: ['plans'] as const,
   plan: (id: UUID) => ['plans', 'detail', id] as const,
+  planShopping: (id: UUID, week: number | null) => ['plans', 'shopping', id, week] as const,
   currentPlan: ['plans', 'current'] as const,
   mealSwaps: (planId: UUID, mealId: number) => ['plans', 'swaps', planId, mealId] as const,
   nutritionistPlans: ['nutritionist-plans'] as const,
@@ -688,6 +692,47 @@ export function useDeletePlan() {
         plan?.id === id ? null : plan,
       )
       void client.invalidateQueries({ queryKey: keys.plans })
+    },
+  })
+}
+
+/** La spesa del piano (tutto o una settimana), prima di mandarla a Scontrino. */
+export function usePlanShopping(planId: UUID, week: number | null, enabled = true) {
+  return useQuery({
+    queryKey: keys.planShopping(planId, week),
+    queryFn: () =>
+      api.get<PlanShoppingItem[]>(
+        `/api/plans/${planId}/shopping${week === null ? '' : `?week=${week}`}`,
+      ),
+    enabled,
+  })
+}
+
+/** Spunta una preparazione (fatta o comprata) o la toglie, anche dalla spesa. */
+export function useUpdatePreparation(planId: UUID) {
+  const client = useQueryClient()
+  const patchPlan = (update: (sessions: PrepSession[]) => PrepSession[]) =>
+    client.setQueryData<MealPlanDetail>(keys.plan(planId), (plan) =>
+      plan ? { ...plan, prep_sessions: update(plan.prep_sessions) } : plan,
+    )
+  return useMutation({
+    mutationFn: ({ id, remove, done }: { id: number; remove?: boolean; done?: boolean }) =>
+      remove
+        ? api.delete<void>(`/api/plans/${planId}/preparations/${id}`).then(() => null)
+        : api.patch<Preparation>(`/api/plans/${planId}/preparations/${id}`, { done }),
+    onSuccess: (item, input) => {
+      patchPlan((sessions) =>
+        sessions.map((session) => ({
+          ...session,
+          items: item
+            ? session.items.map((other) => (other.id === item.id ? item : other))
+            : session.items.filter((other) => other.id !== input.id),
+        })),
+      )
+      if (input.remove) {
+        void client.invalidateQueries({ queryKey: ['plans', 'shopping', planId] })
+      }
+      void client.invalidateQueries({ queryKey: keys.currentPlan })
     },
   })
 }

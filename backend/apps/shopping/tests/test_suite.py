@@ -16,7 +16,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.core import cornhub
-from apps.plans.models import MealPlan, PlannedMeal
+from apps.plans.models import MealPlan, PlannedMeal, Preparation, PrepSession
 from apps.shopping import scontrino
 
 pytestmark = pytest.mark.django_db
@@ -81,6 +81,7 @@ def test_piani_pasti_e_cibo(linked):
     assert r.data["plans"] == [{
         "id": str(plan.id), "label": "Piano dal 7 al 13 dicembre", "start_date": START,
         "end_date": START + timedelta(days=6), "status": "active", "sent": False,
+        "style": "meals",
     }]
     # Dal 5 al 9: i due pranzi; la cena libera no.
     assert [day["date"] for day in r.data["days"]] == [START, START + timedelta(days=1)]
@@ -95,6 +96,22 @@ def test_bozza_nata_da_una_ripetizione_conta(linked):
     _plan(linked, START, status="draft", repeat_from=before)
     r = client(token(linked)).get("/api/suite/plans", {"from": str(START), "days": 3})
     assert [p["start_date"] for p in r.data["plans"]] == [START]
+
+
+def test_spesa_e_meal_prep_conta_le_preparazioni(linked):
+    """Con spesa e meal prep (ADR 0035) il cibo viene dalle sessioni che cadono
+    nei giorni chiesti, per porzioni e persone."""
+    plan = MealPlan.objects.create(owner=linked, start_date=START, days=14, status="active",
+                                   settings={"servings": 2, "style": "batch"})
+    for day in (START, START + timedelta(days=7)):
+        session = PrepSession.objects.create(plan=plan, date=day)
+        Preparation.objects.create(session=session, position=0, title="Pasta al forno",
+                                   components=PASTA[:1], portions=3)
+    r = client(token(linked)).get("/api/suite/plans", {"from": str(START), "days": 3})
+    assert r.data["plans"][0]["style"] == "batch"
+    food = {row["label"]: row for row in r.data["food"]}
+    # Solo la prima sessione: 80 g x 3 porzioni x 2 persone.
+    assert food["pasta"]["quantity"] == "480"
 
 
 def test_token_sbagliati(linked):

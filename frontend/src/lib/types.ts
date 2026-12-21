@@ -122,6 +122,8 @@ export interface Profile {
   ask_settings: AskSettings
   /** Manda il piano a Scontrino da solo tanti giorni prima (ADR 0028); null = solo a mano. */
   scontrino_auto_days: number | null
+  /** Gli strumenti in cucina (ADR 0035): l'ultima scelta fatta creando un piano. */
+  kitchen_tools: KitchenTool[]
   onboarding_completed: boolean
   preferences: FoodPreference[]
 }
@@ -560,6 +562,19 @@ export interface RecipeBook {
 /* ------------------------------------------------------- piano alimentare -- */
 
 export type PrepMode = 'none' | 'evening_before' | 'every_2' | 'every_3' | 'weekend'
+/** Pasto per pasto o solo spesa e sessioni di meal prep (ADR 0035). */
+export type PlanStyle = 'meals' | 'batch'
+export type KitchenTool =
+  | 'stove'
+  | 'oven'
+  | 'air_fryer'
+  | 'microwave'
+  | 'pressure_cooker'
+  | 'food_processor'
+  | 'steamer'
+  | 'slow_cooker'
+  | 'grill'
+  | 'blender'
 export type PlanStatus = 'generating' | 'draft' | 'active' | 'archived' | 'failed'
 
 /** Le scelte della procedura "Nuovo piano" (backend `PlanSettingsSerializer`). */
@@ -569,6 +584,8 @@ export interface PlanPayload {
   slots: MealSlot[]
   servings: number
   prep_mode: PrepMode
+  style: PlanStyle
+  tools: KitchenTool[]
   minutes: number
   difficulty: Difficulty
   use_cookbook: boolean
@@ -653,6 +670,9 @@ export interface MealPlan {
     slots: MealSlot[]
     servings: number
     prep_mode: PrepMode
+    /** Assente nei piani nati prima: pasto per pasto. */
+    style?: PlanStyle
+    tools?: KitchenTool[]
     minutes: number
     difficulty: Difficulty
     sources: { cookbook: boolean; books: UUID[] }
@@ -711,6 +731,45 @@ export interface ScontrinoPush {
 
 export interface MealPlanDetail extends MealPlan {
   meals: PlannedMeal[]
+  /** Il piano "spesa e meal prep" (ADR 0035): sessioni invece di pasti. */
+  prep_sessions: PrepSession[]
+}
+
+/** Una sessione di meal prep; `stock` sono le scorte (colazioni, spuntini). */
+export interface PrepSession {
+  id: number
+  date: string
+  stock: boolean
+  covers: { slot: MealSlot; dates: string[] }[]
+  ideas: { title: string; uses: string[] }[]
+  note: string
+  items: Preparation[]
+}
+
+/** Una preparazione: grammature a porzione (una persona, un pasto). */
+export interface Preparation {
+  id: number
+  title: string
+  components: MealComponent[]
+  /** Quanti pasti a persona copre. */
+  portions: number
+  slots: MealSlot[]
+  keeps_days: number | null
+  tools: KitchenTool[]
+  method: string
+  diet_foods: string[]
+  note: string
+  done: boolean
+}
+
+/** Una voce della spesa del piano, sommata come in Scontrino. */
+export interface PlanShoppingItem {
+  label: string
+  quantity: string | null
+  unit: Unit | ''
+  category: string
+  in_pantry: boolean
+  sources: string[]
 }
 
 /** Piano fatto vedere a un altro account (ADR 0019). */
