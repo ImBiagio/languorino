@@ -16,6 +16,7 @@ import { SharedPlanPage, SharedPlanRecipePage } from './features/plans/SharedPla
 import { ProfilePage } from './features/profile/ProfilePage'
 import { BookPage, BooksPage } from './features/recipes/BooksPages'
 import { ImportJobPage, ImportPage } from './features/recipes/ImportPages'
+import { SharePage } from './features/recipes/LinkImport'
 import { PublicProfilePage } from './features/recipes/Community'
 import { RecipeDetailPage } from './features/recipes/RecipeDetailPage'
 import { RecipeFormPage } from './features/recipes/RecipeFormPage'
@@ -31,7 +32,9 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   if (!user) {
     // Dopo il login si torna dove si voleva andare: un link aperto da
     // sloggato non deve finire sulla home.
-    const next = location.pathname === '/' ? '' : `?next=${encodeURIComponent(location.pathname)}`
+    // Con la query: /condividi?url=... arriva dal tasto Condividi del telefono.
+    const path = location.pathname + location.search
+    const next = path === '/' ? '' : `?next=${encodeURIComponent(path)}`
     return <Navigate to={`/accedi${next}`} replace />
   }
   return children
@@ -109,6 +112,8 @@ export default function App() {
         <Route path="ricette/ricettari" element={<BooksPage />} />
         <Route path="ricette/ricettari/:bookId" element={<BookPage />} />
         <Route path="ricette/importa" element={<ImportPage />} />
+        {/* Tasto Condividi del telefono e comando rapido di iPhone (ADR 0034). */}
+        <Route path="condividi" element={<SharePage />} />
         <Route path="ricette/importa/:jobId" element={<ImportJobPage />} />
         <Route path="ricette/:recipeId" element={<RecipeDetailPage />} />
         <Route path="ricette/:recipeId/modifica" element={<RecipeFormPage />} />

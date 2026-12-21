@@ -16,6 +16,7 @@ import {
 import { useClickOutside } from '../../lib/hooks'
 import { gettext, interpolate, ngettext } from '../../lib/i18n'
 import type {
+  Course,
   Difficulty,
   ImportedRecipeDraft,
   Ingredient,
@@ -30,6 +31,7 @@ import type {
 import { MEAL_OPTIONS } from '../profile/options'
 import {
   CATEGORY_LABELS,
+  COURSE_OPTIONS,
   DIFFICULTY_OPTIONS,
   UNIT_OPTIONS,
   nutritionLabel,
@@ -57,6 +59,7 @@ export interface Draft {
   cook_minutes: string
   difficulty: Difficulty
   meal_slots: MealSlot[]
+  course: Course | ''
   steps: string[]
   keeps_days: number | null
   freezable: boolean
@@ -107,6 +110,7 @@ export function draftFromRecipe(recipe?: Recipe): Draft {
       cook_minutes: '',
       difficulty: 'easy',
       meal_slots: [],
+      course: '',
       steps: [''],
       keeps_days: null,
       freezable: false,
@@ -124,6 +128,7 @@ export function draftFromRecipe(recipe?: Recipe): Draft {
     cook_minutes: recipe.cook_minutes ? String(recipe.cook_minutes) : '',
     difficulty: recipe.difficulty,
     meal_slots: recipe.meal_slots,
+    course: recipe.course,
     steps: recipe.steps.length ? recipe.steps : [''],
     keeps_days: recipe.keeps_days,
     freezable: recipe.freezable,
@@ -168,6 +173,7 @@ export function payloadFrom(draft: Draft): RecipePayload {
     cook_minutes: minutes(draft.cook_minutes),
     difficulty: draft.difficulty,
     meal_slots: draft.meal_slots,
+    course: draft.course,
     steps: draft.steps,
     keeps_days: draft.keeps_days,
     freezable: draft.freezable,
@@ -199,6 +205,7 @@ export function draftFromImport(imported: ImportedRecipeDraft): Draft {
     cook_minutes: imported.cook_minutes ? String(imported.cook_minutes) : '',
     difficulty: imported.difficulty,
     meal_slots: imported.meal_slots,
+    course: imported.course ?? '',
     steps: imported.steps.length ? imported.steps : [''],
     keeps_days: imported.keeps_days,
     freezable: imported.freezable,
@@ -270,6 +277,27 @@ export function RecipeEditor({
             onChange={(event) => set({ description: event.target.value })}
           />
         </Field>
+        <div>
+          <p className="mb-2 text-body-large">
+            {gettext('Portata')}
+            {guess('course')}
+          </p>
+          {/* Una sola: e' la categoria con cui si sfoglia il ricettario (ADR 0034). */}
+          <div className="flex flex-wrap gap-2">
+            {COURSE_OPTIONS.map((option) => {
+              const active = draft.course === option.value
+              return (
+                <Chip
+                  key={option.value}
+                  icon={active ? 'check' : option.icon}
+                  label={option.label}
+                  selected={active}
+                  onClick={() => set({ course: active ? '' : option.value })}
+                />
+              )
+            })}
+          </div>
+        </div>
       </Card>
 
       <Card title={gettext('Porzioni e tempi')} icon="schedule">
@@ -365,6 +393,12 @@ export function RecipeEditor({
       </Card>
 
       <Card title={gettext('Preparazione')} icon="format_list_numbered">
+        {inferred.includes('steps') && (
+          <p className="flex flex-wrap items-center gap-1 text-body-small text-on-surface-variant">
+            {gettext('Il link non diceva i passi: li ho scritti io dagli ingredienti.')}
+            <Guessed />
+          </p>
+        )}
         <ol className="grid gap-3">
           {draft.steps.map((step, index) => (
             <li key={index} className="flex items-start gap-2">

@@ -148,6 +148,27 @@ class JobRetryView(APIView):
         return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
 
 
+class JobListenView(APIView):
+    """ADR 0034: la descrizione del reel non bastava, si ascolta il video
+    (funzione grande ``import_recipe_reel``, la paga l'utente)."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "ai"
+
+    @extend_schema(request=None, responses={202: JobSerializer})
+    def post(self, request, pk):
+        job = job_of(request, pk)
+        if job.status != Job.Status.READY or not job.result.get("can_listen"):
+            raise serializers.ValidationError({"detail": _("Questo video non si può ascoltare.")})
+        job.input = {**job.input, "listen": True}
+        job.status = Job.Status.QUEUED
+        job.error = ""
+        job.result = {}
+        job.save(update_fields=["input", "status", "error", "result", "updated_at"])
+        enqueue_job(job)
+        return Response(JobSerializer(job).data, status=status.HTTP_202_ACCEPTED)
+
+
 class JobConfirmView(APIView):
     """Le bozze riviste diventano ricette del ricettario."""
 
@@ -160,7 +181,13 @@ class JobConfirmView(APIView):
             raise serializers.ValidationError({"detail": _("Non c'è niente da confermare.")})
         serializer = ImportConfirmSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        if job.files.filter(content_type__in=AUDIO_TYPES).exists():
+        link = "url" in job.input or "text" in job.input
+        extra: dict = {}
+        if link:
+            # ADR 0034: il link pulito resta nella ricetta, per riaprire l'originale.
+            source = Recipe.Source.LINK
+            extra["source_url"] = job.input.get("url", "")
+        elif job.files.filter(content_type__in=AUDIO_TYPES).exists():
             source = Recipe.Source.VOICE
         elif job.files.exists() and not job.files.exclude(content_type=PDF).exists():
             source = Recipe.Source.PDF
@@ -169,10 +196,17 @@ class JobConfirmView(APIView):
         with transaction.atomic():
             created = [
                 serializer.fields["recipes"].child.create(
-                    {**data, "owner": request.user, "source": source}
+                    {**data, "owner": request.user, "source": source, **extra}
                 )
                 for data in serializer.validated_data["recipes"]
             ]
+            if link and (cover := job.files.filter(content_type__startswith="image/").first()):
+                from apps.recipes.images import set_image
+
+                with cover.file.open("rb") as handle:
+                    data = handle.read()
+                for recipe in created:
+                    set_image(recipe, data, Recipe.ImageSource.LINK)
             job.status = Job.Status.CONFIRMED
             job.result = {**job.result, "created": [str(recipe.id) for recipe in created]}
             job.save(update_fields=["status", "result", "updated_at"])

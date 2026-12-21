@@ -64,6 +64,7 @@ def copy_recipe(recipe: Recipe, user) -> Recipe:
         "meal_slots": recipe.meal_slots,
         "keeps_days": recipe.keeps_days,
         "freezable": recipe.freezable,
+        "course": recipe.course,
         "tags": [tag.name for tag in recipe.tags.all()],
         "ingredients": [
             {

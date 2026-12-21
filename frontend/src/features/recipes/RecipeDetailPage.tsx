@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { useDeleteRecipe, useRecipe, useSaveToCookbook } from '../../api/hooks'
+import { useDeleteRecipe, useRecipe, useSaveToCookbook, useToggleFavorite } from '../../api/hooks'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { Page } from '../../components/Layout'
 import { Chip, ErrorBanner, Icon, IconButton, Skeleton, Stepper } from '../../components/ui'
@@ -10,9 +10,18 @@ import type { Recipe } from '../../lib/types'
 import { MEAL_OPTIONS, preferenceLabel } from '../profile/options'
 import { CommentsSection, RatingLine } from './Community'
 import { NutritionCard } from './NutritionCard'
-import { difficultyLabel, formatMinutes, formatQuantity } from './options'
+import { courseLabel, difficultyLabel, formatMinutes, formatQuantity } from './options'
 import { RecipeHeroImage } from './RecipeImage'
 import { ShareDialog } from './Sharing'
+
+/** "instagram.com" da "https://www.instagram.com/reel/...". */
+function siteName(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
 
 export function RecipeDetailPage() {
   const { recipeId } = useParams()
@@ -34,6 +43,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const confirm = useConfirm()
   const remove = useDeleteRecipe()
   const save = useSaveToCookbook()
+  const favorite = useToggleFavorite()
   // Una ricetta di un ricettario PDF non ancora salvata: si torna al ricettario.
   const fromBook = recipe.book && !recipe.in_cookbook
   // Scritta dall'LLM (per un piano o per "cosa cucino oggi") e non ancora salvata.
@@ -76,6 +86,20 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             className="bg-surface text-on-surface shadow-fab"
           />
           <div className="flex gap-2">
+            {recipe.in_cookbook && (
+              <IconButton
+                icon="favorite"
+                filled={recipe.favorite}
+                size="md"
+                label={
+                  recipe.favorite
+                    ? gettext('Togli dalle preferite')
+                    : gettext('Metti fra le preferite')
+                }
+                onClick={() => favorite.mutate({ id: recipe.id, favorite: !recipe.favorite })}
+                className={`bg-surface shadow-fab ${recipe.favorite ? 'text-error' : 'text-on-surface'}`}
+              />
+            )}
             <IconButton
               icon={recipe.share_token ? 'share' : 'ios_share'}
               size="md"
@@ -122,7 +146,21 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               {recipe.description}
             </p>
           )}
+          {recipe.source_url && (
+            <a
+              href={recipe.source_url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="mt-2 inline-flex max-w-full items-center gap-1.5 text-label-large text-primary"
+            >
+              <Icon name="open_in_new" size={18} />
+              <span className="truncate">
+                {interpolate(gettext('Apri l’originale su %s'), [siteName(recipe.source_url)])}
+              </span>
+            </a>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
+            {recipe.course && <Fact icon="restaurant_menu">{courseLabel(recipe.course)}</Fact>}
             {recipe.total_minutes > 0 && (
               <Fact icon="schedule">
                 {formatMinutes(recipe.total_minutes)}

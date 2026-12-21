@@ -64,11 +64,14 @@ export function IconButton({
   iconSize = 20,
   disabled,
   inheritColor,
+  filled,
   className,
 }: {
   icon: string
   label: string
   onClick: () => void
+  /** Icona piena: lo stato "acceso" (es. il cuore delle preferite). */
+  filled?: boolean
   /** sm = 36px (azioni di riga), md = 40px (barre e dialog). */
   size?: 'sm' | 'md'
   iconSize?: number
@@ -82,6 +85,7 @@ export function IconButton({
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-pressed={filled}
       disabled={disabled}
       className={clsx(
         'state flex items-center justify-center rounded-pill',
@@ -90,7 +94,7 @@ export function IconButton({
         className,
       )}
     >
-      <Icon name={icon} size={iconSize} />
+      <Icon name={icon} size={iconSize} filled={filled} />
     </button>
   )
 }

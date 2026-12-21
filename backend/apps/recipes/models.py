@@ -64,6 +64,25 @@ class Difficulty(models.TextChoices):
     HARD = "hard", _("Difficile")
 
 
+class Course(models.TextChoices):
+    """La portata: la "categoria" con cui si sfoglia il ricettario. Vuota =
+    non ancora classificata (le ricette di prima, o lasciata vuota a mano)."""
+
+    STARTER = "starter", _("Antipasti")
+    FIRST = "first", _("Primi")
+    MAIN = "main", _("Secondi")
+    SIDE = "side", _("Contorni")
+    SINGLE = "single", _("Piatti unici")
+    SOUP = "soup", _("Zuppe e minestre")
+    SALAD = "salad", _("Insalate")
+    BREAKFAST = "breakfast", _("Colazione")
+    DESSERT = "dessert", _("Dolci")
+    BREAD = "bread", _("Pane e lievitati")
+    SNACK = "snack", _("Snack e aperitivo")
+    SAUCE = "sauce", _("Salse e condimenti")
+    DRINK = "drink", _("Bevande")
+
+
 class Ingredient(BaseModel):
     """Un ingrediente del catalogo (``created_by`` vuoto) o aggiunto da un utente."""
 
@@ -222,6 +241,7 @@ class Recipe(BaseModel):
         PLAN = "plan", _("Dal piano")
         FRIDGE = "fridge", _("Dal frigo")
         COPY = "copy", _("Copiata")
+        LINK = "link", _("Da un link")
 
     class Status(models.TextChoices):
         # Le ricette importate o scritte dall'LLM nascono bozza (progettazione,
@@ -252,7 +272,14 @@ class Recipe(BaseModel):
     )
     freezable = models.BooleanField(default=False)
     tags = models.ManyToManyField(Tag, blank=True, related_name="recipes")
+    # La portata (ADR 0034): filtro principale del ricettario.
+    course = models.CharField(max_length=10, choices=Course.choices, blank=True, db_index=True)
+    # Le preferite: un filtro, non cambiano il piano.
+    favorite = models.BooleanField(default=False)
     source = models.CharField(max_length=8, choices=Source.choices, default=Source.MANUAL)
+    # Da dove viene una ricetta mandata da un link (reel, video, sito): per
+    # riaprire l'originale e per accorgersi di un link gia' importato.
+    source_url = models.URLField(max_length=2000, blank=True)
     # Falso per le ricette dei ricettari PDF e per quelle scritte dall'LLM nel
     # piano, finche' l'utente non le salva nel suo ricettario.
     in_cookbook = models.BooleanField(default=True)
@@ -266,10 +293,12 @@ class Recipe(BaseModel):
         PHOTO = "photo", _("Foto")
         AI = "ai", _("Disegnata dall'AI")
         BOOK = "book", _("Dal ricettario PDF")
+        LINK = "link", _("Dal link")
 
     # Foto vera o generata (ADR 0011), sempre WebP; vuota = disegno per categoria.
     image = models.ImageField(upload_to=recipe_image_path, max_length=200, blank=True)
     image_source = models.CharField(max_length=8, choices=ImageSource.choices, blank=True)
+
     class Visibility(models.TextChoices):
         # ADR 0017: privata (solo mia), con il link (chi ha /r/<token>),
         # pubblica (anche nel profilo pubblico dell'autore).
@@ -283,6 +312,7 @@ class Recipe(BaseModel):
     # Link di condivisione /r/<token> (ADR 0012): vuoto = privata. Le ricette
     # pubbliche hanno anche il link: e' la loro pagina.
     share_token = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
     class NutritionSource(models.TextChoices):
         # ADR 0018: scritti nella ricetta letta, stimati dall'AI dagli
         # ingredienti, o scritti a mano. Vuoto = non calcolati.

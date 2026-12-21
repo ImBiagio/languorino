@@ -73,6 +73,19 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
    lunghezza ([ADR 0027](docs/decisions/0027-chiedi-flessibile-voce-foto-dal-vivo.md)).
 8. **Nuova ricetta** (FAB in Ricette): da foto o PDF, **raccontata a voce** o
    scritta a mano; la bozza si rivede prima di salvarla.
+9. **Una ricetta da un reel o da un sito**: dal tasto **Condividi** di
+   Instagram, TikTok, YouTube o del browser scegli Languorino (Android, con
+   l'app installata) o il Comando "Languorino" (iPhone, si crea una volta da
+   Ricette → + → "Da un link o un reel"); oppure incolla il link lì. Languorino
+   legge la didascalia o la pagina e prepara la bozza, con la copertina e il
+   link all'originale. Se la ricetta è solo detta nel video, **Ascolta il
+   video** la sente dall'audio
+   ([ADR 0034](docs/decisions/0034-ricette-da-un-link-e-filtri.md)).
+10. **Organizza il ricettario**: in Ricette le portate in alto (Primi, Dolci…
+    con quante ce ne sono), il cuore per le preferite, l'ordine (recenti, A–Z,
+    le più veloci) e **Filtri** per pasto, tempo, difficoltà, provenienza, tag,
+    "Adatte a me" (niente allergie e antipatie) e "Per il meal prep" (si
+    tengono 3 giorni o si congelano). I filtri restano nell'indirizzo.
 
 Stack: Django + DRF + Postgres + Celery/Redis + React (Vite, TypeScript) +
 Tailwind con token Material 3, tutto in Docker Compose
@@ -192,7 +205,9 @@ docs/decisions/          ADR (modello in 0000-modello.md)
 | `POST /api/profile/interview` (JSON o multipart `messages`, `audio`) | un turno dell'intervista, anche a voce: job con risposta e proposte da confermare ([ADR 0013](docs/decisions/0013-intervista-e-voce.md)) |
 | `POST /api/profile/interview/live` · `POST …/interview/proposal` `{name, args}` | conversazione a voce in tempo reale con Gemini Live: token monouso vincolato, creato da cornhub · pulizia di quello che Gemini segna ([ADR 0014](docs/decisions/0014-modello-veloce-e-voce-in-tempo-reale.md)) |
 | `GET /api/ingredients?q=` | suggerimenti dal catalogo (e dagli ingredienti propri) |
-| `GET/POST /api/recipes` (`?q=`, `?tag=`, `?slot=`, `?max_minutes=`, `?difficulty=`, `?in_cookbook=`) · `GET/PATCH/DELETE …/{id}` | ricettario, con allergeni e avvisi dal profilo |
+| `GET/POST /api/recipes` (`?q=`, `?tag=`, `?slot=`, `?max_minutes=`, `?difficulty=`, `?in_cookbook=`, `?course=`, `?source=`, `?favorite=`, `?meal_prep=`, `?safe=`, `?ordering=`) · `GET/PATCH/DELETE …/{id}` | ricettario, con allergeni e avvisi dal profilo; `course=none` le ricette senza portata, `ordering` tra `recent`, `created`, `title`, `quick` |
+| `GET /api/recipes/facets` · `POST/DELETE /api/recipes/{id}/favorite` | quante ricette per portata e provenienza e quante preferite · cuore sulla ricetta ([ADR 0034](docs/decisions/0034-ricette-da-un-link-e-filtri.md)) |
+| `POST /api/recipes/import-link` `{text, force?}` · `POST /api/jobs/{id}/listen` | ricetta da un link (reel, TikTok, YouTube, siti) o da un testo condiviso: job `import_recipes` da rivedere; 409 con la ricetta se il link c'è già · riascolta il reel dall'audio |
 | `GET /api/tags` · `DELETE /api/tags/{id}` | tag con il numero di ricette |
 | `GET/POST /api/jobs` (multipart `kind`, `files`) · `GET/DELETE /api/jobs/{id}` | lavori lunghi: import di ricette da foto e PDF |
 | `POST /api/jobs/{id}/retry` · `POST /api/jobs/{id}/confirm` `{recipes}` | riprova un lavoro non riuscito · le bozze riviste diventano ricette |

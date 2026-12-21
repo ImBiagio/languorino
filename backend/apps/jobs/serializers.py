@@ -16,6 +16,9 @@ class JobFileSerializer(serializers.ModelSerializer):
 
 class JobSerializer(serializers.ModelSerializer):
     files = JobFileSerializer(many=True, read_only=True)
+    # Import da un link (ADR 0034): il link mandato, per la pagina "Sto
+    # leggendo"; None per gli altri lavori.
+    link = serializers.SerializerMethodField()
 
     class Meta:
         model = Job
@@ -26,11 +29,18 @@ class JobSerializer(serializers.ModelSerializer):
             "result",
             "error",
             "files",
+            "link",
             "created_at",
             "started_at",
             "finished_at",
         ]
         read_only_fields = fields
+
+
+    def get_link(self, job: Job) -> dict | None:
+        if job.kind != Job.Kind.IMPORT_RECIPES or not ("url" in job.input or "text" in job.input):
+            return None
+        return {"url": job.input.get("url", ""), "listen": bool(job.input.get("listen"))}
 
 
 class ImportConfirmSerializer(serializers.Serializer):

@@ -34,6 +34,7 @@ import type {
   ProfileDraft,
   Recipe,
   RecipeBook,
+  RecipeFacets,
   RecipeFilters,
   RecipePayload,
   RecipeSummary,
@@ -57,6 +58,7 @@ export const keys = {
   recipes: ['recipes'] as const,
   recipeList: (filters: RecipeFilters) => ['recipes', 'list', filters] as const,
   recipe: (id: UUID) => ['recipes', 'detail', id] as const,
+  recipeFacets: ['recipes', 'facets'] as const,
   tags: ['tags'] as const,
   ingredients: (query: string) => ['ingredients', query] as const,
   jobs: ['jobs'] as const,
@@ -199,12 +201,57 @@ export function useRecipes(filters: RecipeFilters, options: { poll?: boolean } =
         tag: filters.tag?.length ? filters.tag : undefined,
         max_minutes: filters.max_minutes,
         slot: filters.slot,
+        course: filters.course?.length ? filters.course : undefined,
+        source: filters.source?.length ? filters.source : undefined,
+        difficulty: filters.difficulty,
+        favorite: filters.favorite ? 'true' : undefined,
+        meal_prep: filters.meal_prep ? 'true' : undefined,
+        safe: filters.safe ? 'true' : undefined,
+        ordering: filters.ordering,
         page_size: 200,
       }),
     // Mentre si scrive nella ricerca resta il risultato di prima, senza lampi.
     placeholderData: keepPreviousData,
     // Un ricettario in lettura: le ricette arrivano man mano.
     refetchInterval: options.poll ? 4000 : false,
+  })
+}
+
+/** Quante ricette per portata e provenienza (ADR 0034). */
+export function useRecipeFacets() {
+  return useQuery({
+    queryKey: keys.recipeFacets,
+    queryFn: () => api.get<RecipeFacets>('/api/recipes/facets'),
+  })
+}
+
+/**
+ * Preferita si/no. Il cuore cambia subito in tutte le liste in cache, senza
+ * aspettare il server: e' un tocco, deve sembrare istantaneo.
+ */
+export function useToggleFavorite() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, favorite }: { id: UUID; favorite: boolean }) =>
+      favorite
+        ? api.post<void>(`/api/recipes/${id}/favorite`)
+        : api.delete<void>(`/api/recipes/${id}/favorite`),
+    onMutate: ({ id, favorite }) => {
+      client.setQueriesData<Paginated<RecipeSummary>>(
+        { queryKey: [...keys.recipes, 'list'] },
+        (page) =>
+          page && {
+            ...page,
+            results: page.results.map((recipe) =>
+              recipe.id === id ? { ...recipe, favorite } : recipe,
+            ),
+          },
+      )
+      client.setQueryData<Recipe>(keys.recipe(id), (recipe) => recipe && { ...recipe, favorite })
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.recipes })
+    },
   })
 }
 
@@ -324,6 +371,34 @@ export function useStartImport() {
       for (const file of files) form.append('files', file)
       return api.post<Job>('/api/jobs', form)
     },
+    onSuccess: (job) => {
+      client.setQueryData(keys.job(job.id), job)
+      void client.invalidateQueries({ queryKey: keys.jobs })
+    },
+  })
+}
+
+/**
+ * Una ricetta da un link (ADR 0034): reel, video, sito, o il testo copiato.
+ * Un link gia' nel ricettario torna come errore 409 con la ricetta.
+ */
+export function useImportLink() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { url?: string; text?: string; title?: string; force?: boolean }) =>
+      api.post<Job>('/api/recipes/import-link', body),
+    onSuccess: (job) => {
+      client.setQueryData(keys.job(job.id), job)
+      void client.invalidateQueries({ queryKey: keys.jobs })
+    },
+  })
+}
+
+/** La descrizione del reel non bastava: si ascolta il video (funzione grande). */
+export function useListenJob() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: UUID) => api.post<Job>(`/api/jobs/${id}/listen`),
     onSuccess: (job) => {
       client.setQueryData(keys.job(job.id), job)
       void client.invalidateQueries({ queryKey: keys.jobs })

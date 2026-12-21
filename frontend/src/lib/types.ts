@@ -205,11 +205,15 @@ export interface RecipeSummary {
   title: string
   /** `/media/...`: foto vera o disegnata dall'AI; vuota = disegno per categoria. */
   image: string | null
-  image_source: '' | 'photo' | 'ai'
+  image_source: '' | 'photo' | 'ai' | 'book' | 'link'
   servings: number
   total_minutes: number
   difficulty: Difficulty
   meal_slots: MealSlot[]
+  /** La portata (ADR 0034); vuota = non classificata. */
+  course: Course | ''
+  favorite: boolean
+  source: RecipeSource
   tags: string[]
   allergens: Allergen[]
   warnings: RecipeWarning[]
@@ -232,7 +236,8 @@ export interface Recipe extends RecipeSummary {
   keeps_days: number | null
   freezable: boolean
   ingredients: RecipeLine[]
-  source: string
+  /** Il reel, il video o la pagina da cui e' stata mandata (ADR 0034). */
+  source_url: string
   /** Link di condivisione `/r/<token>`, se acceso (ADR 0012). */
   share_token: string | null
   /** Privata, con il link o pubblica nel profilo (ADR 0017). */
@@ -366,6 +371,7 @@ export type RecipePayload = Pick<
   | 'keeps_days'
   | 'freezable'
   | 'tags'
+  | 'course'
 > &
   Partial<Nutrition> & { ingredients: RecipeLinePayload[] }
 
@@ -382,6 +388,26 @@ export interface Paginated<T> {
   results: T[]
 }
 
+export type Course =
+  | 'starter'
+  | 'first'
+  | 'main'
+  | 'side'
+  | 'single'
+  | 'soup'
+  | 'salad'
+  | 'breakfast'
+  | 'dessert'
+  | 'bread'
+  | 'snack'
+  | 'sauce'
+  | 'drink'
+
+export type RecipeSource =
+  'manual' | 'photo' | 'pdf' | 'voice' | 'plan' | 'fridge' | 'copy' | 'link'
+
+export type RecipeOrdering = 'recent' | 'created' | 'title' | 'quick'
+
 export interface RecipeFilters {
   /** Solo le ricette di un ricettario PDF (salvate o no). */
   book?: UUID
@@ -389,6 +415,32 @@ export interface RecipeFilters {
   tag?: string[]
   max_minutes?: number
   slot?: MealSlot
+  /** Portate; `none` = le ricette senza portata (ADR 0034). */
+  course?: (Course | 'none')[]
+  source?: RecipeSource[]
+  difficulty?: Difficulty
+  favorite?: boolean
+  /** Tre o piu' giorni in frigo, o congelabili. */
+  meal_prep?: boolean
+  /** Niente allergie, intolleranze o antipatie del profilo. */
+  safe?: boolean
+  ordering?: RecipeOrdering
+}
+
+/** Quante ricette per portata e provenienza: i filtri mostrano solo quelle piene. */
+export interface RecipeFacets {
+  total: number
+  favorites: number
+  courses: Partial<Record<Course | 'none', number>>
+  sources: Partial<Record<RecipeSource, number>>
+}
+
+/** Da dove viene una ricetta mandata da un link. */
+export interface LinkSource {
+  url: string
+  site: string
+  title: string
+  author: string
 }
 
 /* ------------------------------------------------------ lavori e import -- */
@@ -406,6 +458,7 @@ export interface ImportedRecipeDraft extends Partial<Nutrition> {
   meal_slots: MealSlot[]
   keeps_days: number | null
   freezable: boolean
+  course: Course | ''
   steps: string[]
   tags: string[]
   ingredients: {
@@ -442,6 +495,11 @@ export interface Job {
     problem?: string
     /** Dopo la conferma: le ricette create. */
     created?: UUID[]
+    /** Ricetta da un link (ADR 0034): da dove viene. */
+    link?: LinkSource | null
+    /** La descrizione non bastava: si puo' ascoltare l'audio del video. */
+    can_listen?: boolean
+    listened?: boolean
     /** Foto del frigo: gli alimenti riconosciuti. */
     ingredients?: string[]
     /** Cosa cucino oggi: le ricette nuove scritte dall'LLM. */
@@ -459,6 +517,8 @@ export interface Job {
   }
   error: string
   files: { id: UUID; content_type: string; original_name: string; size: number }[]
+  /** Import da un link (ADR 0034): il link mandato e se si sta ascoltando il video. */
+  link: { url: string; listen: boolean } | null
   created_at: string
   started_at: string | null
   finished_at: string | null

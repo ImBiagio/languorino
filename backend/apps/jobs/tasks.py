@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 def _import_recipes(job: Job) -> None:
     from apps.recipes.importing import read_recipes
 
+    if "url" in job.input or "text" in job.input:
+        _import_link(job)
+        return
     files = []
     for item in job.files.all():
         with item.file.open("rb") as handle:
@@ -27,6 +30,39 @@ def _import_recipes(job: Job) -> None:
     language = job.input.get("language", "it")
     result = read_recipes(files, user=job.owner, language=language)
     job.model = result.pop("model", "")
+    job.result = result
+
+
+def _import_link(job: Job) -> None:
+    """Una ricetta mandata da un link (ADR 0034): reel, video o sito."""
+    from apps.recipes.images import ImageRejected, to_webp
+    from apps.recipes.importing import read_link_recipes
+    from apps.recipes.links import LinkError, fetch_image
+
+    try:
+        result = read_link_recipes(
+            url=job.input.get("url", ""),
+            text=job.input.get("text", ""),
+            user=job.owner,
+            language=job.input.get("language", "it"),
+            listen=bool(job.input.get("listen")),
+        )
+    except LinkError as exc:
+        raise AIError(str(exc)) from exc
+    job.model = result.pop("model", "")
+    image_url = result.pop("image_url", "")
+    # La copertina diventa la foto delle ricette alla conferma: si scarica ora,
+    # perche' i link delle copertine dei social scadono dopo qualche ora.
+    if result["recipes"] and image_url and not job.files.exists():
+        if data := fetch_image(image_url):
+            try:
+                webp = to_webp(data)
+            except ImageRejected:
+                webp = b""
+            if webp:
+                from apps.jobs.views import save_job_files
+
+                save_job_files(job, [(webp, "image/webp", "cover.webp")])
     job.result = result
 
 

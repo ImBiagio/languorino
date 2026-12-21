@@ -98,7 +98,15 @@ difficoltà, tag, immagine.
   PDF del ricettario del nutrizionista; più ricette in un colpo solo;
 - **a voce**: qualcuno la racconta (la nonna al telefono) e l'LLM la
   trascrive in ricetta;
-- **dal piano**: "Salva nel ricettario" su una ricetta proposta dall'LLM.
+- **dal piano**: "Salva nel ricettario" su una ricetta proposta dall'LLM;
+- **da un link**: un reel di Instagram, un TikTok, un video YouTube o una
+  pagina di un sito, mandati dal tasto Condividi del telefono; si legge la
+  didascalia o la pagina e, se serve, l'audio del video (ADR 0034).
+
+**Organizzare il ricettario:** ogni ricetta ha una **portata** (antipasti,
+primi, secondi, dolci…) e può essere tra le **preferite**; la lista si filtra
+per portata, pasto, tempo, difficoltà, provenienza, tag, "adatte a me" e "per
+il meal prep", e si ordina per data, titolo o tempo.
 
 In ogni import l'LLM riempie i campi del modello, **deduce quelli mancanti**
 (porzioni, tempi, difficoltà) e propone i tag. L'utente rivede, corregge e
