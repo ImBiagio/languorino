@@ -9,7 +9,7 @@ from django.test import override_settings
 
 from apps.jobs.models import Job
 from apps.plans.ask import AskReply, ask, nutritionist_text, plan_text
-from apps.plans.models import MealPlan, NutritionistPlan, PlannedMeal
+from apps.plans.models import MealPlan, NutritionistPlan, PlannedMeal, Preparation, PrepSession
 from apps.profiles.models import FoodPreference, Profile
 from apps.recipes.serializers import RecipeSerializer
 
@@ -98,6 +98,34 @@ def test_piano_con_grammature_a_persona_e_totale(user, plan):
     assert "- cena: nessuna ricetta (Niente di adatto)" in text
     assert "Risotto" not in text
     assert "solo i giorni" in text
+
+
+def test_piano_che_non_e_ancora_cominciato(user):
+    """Un piano che parte fra tre settimane si legge dai suoi primi giorni."""
+    start = TODAY + timedelta(days=21)
+    plan = MealPlan.objects.create(owner=user, start_date=start, days=14,
+                                   status=MealPlan.Status.ACTIVE)
+    first = _recipe(user, "Pasta e zucchine", [("pasta", "160", "g")])
+    later = _recipe(user, "Risotto", [("riso", "160", "g")])
+    PlannedMeal.objects.create(plan=plan, date=start, slot="lunch", recipe=first, cooked_on=start)
+    PlannedMeal.objects.create(plan=plan, date=start + timedelta(10), slot="lunch",
+                               recipe=later, cooked_on=start + timedelta(10))
+    text = plan_text(plan, TODAY)
+    assert "non e' ancora cominciato" in text and start.isoformat() in text
+    assert "Pasta e zucchine" in text and "Risotto" not in text
+    assert "Nessun pasto in questi giorni" not in text
+
+
+def test_meal_prep_che_non_e_ancora_cominciato(user):
+    start = TODAY + timedelta(days=21)
+    plan = MealPlan.objects.create(owner=user, start_date=start, days=14,
+                                   status=MealPlan.Status.ACTIVE, settings={"style": "batch"})
+    for day, title in ((start, "Riso basmati lessato"), (start + timedelta(10), "Farro lessato")):
+        session = PrepSession.objects.create(plan=plan, date=day)
+        Preparation.objects.create(session=session, position=0, title=title, portions=3,
+                                   components=[{"name": "riso", "quantity": 60, "unit": "g"}])
+    text = plan_text(plan, TODAY)
+    assert "Riso basmati lessato" in text and "Farro lessato" not in text
 
 
 def test_senza_piano():

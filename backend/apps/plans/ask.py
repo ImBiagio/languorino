@@ -273,14 +273,23 @@ def plan_text(
 ) -> str:
     """I pasti intorno a oggi con le grammature a persona; con le regole del
     nutrizionista, sotto ogni alimento che e' nella sua tabella, i sostituti
-    gia' in proporzione (``nutritionist.swaps_for``)."""
+    gia' in proporzione (``nutritionist.swaps_for``).
+
+    Un piano che non e' ancora cominciato si legge dai suoi primi giorni: se
+    parte fra tre settimane, intorno a oggi non c'e' niente e la chat non
+    saprebbe dire cosa si cucina alla prima sessione."""
     from .nutritionist import swaps_for
 
     if plan is None:
         return "Nessun piano attivo."
     end = plan.start_date + timedelta(days=plan.days - 1)
     lines = [f"Piano dal {plan.start_date.isoformat()} al {end.isoformat()}."]
-    start, stop = today - timedelta(days=days_before), today + timedelta(days=DAYS_AFTER)
+    if plan.start_date > today:
+        lines.append(f"Il piano non e' ancora cominciato: parte {_day(plan.start_date, today)}.")
+        start = plan.start_date
+        stop = start + timedelta(days=DAYS_AFTER)
+    else:
+        start, stop = today - timedelta(days=days_before), today + timedelta(days=DAYS_AFTER)
     if start > plan.start_date or stop < end:
         lines.append(
             f"Qui ci sono solo i giorni dal {max(start, plan.start_date).isoformat()} "
