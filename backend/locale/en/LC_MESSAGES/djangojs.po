@@ -3410,3 +3410,22 @@ msgstr "Error %s"
 
 msgid "e"
 msgstr "and"
+
+#, javascript-format
+msgid "Installa %s"
+msgstr "Install %s"
+
+msgid "Tocca"
+msgstr "Tap"
+
+msgid "Condividi e poi «Aggiungi alla schermata Home»."
+msgstr "Share, then “Add to Home Screen”."
+
+msgid "La apri dalla schermata Home come un'app, a tutto schermo."
+msgstr "Open it from your Home Screen like an app, full screen."
+
+msgid "Non ora"
+msgstr "Not now"
+
+msgid "Installa"
+msgstr "Install"
