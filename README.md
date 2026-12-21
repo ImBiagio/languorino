@@ -60,7 +60,9 @@ progettata in [docs/progettazione.md](docs/progettazione.md).
    quanti giorni prima che cominci ogni piano ci va senza toccare niente.
    Languorino non ha più liste sue
    ([ADR 0026](docs/decisions/0026-cibo-del-piano-a-scontrino.md),
-   [0028](docs/decisions/0028-spesa-solo-su-scontrino.md)).
+   [0028](docs/decisions/0028-spesa-solo-su-scontrino.md)). Scontrino legge
+   il piano per prevedere quando rifare la spesa e, il giorno prima, ti chiede
+   di mandarlo nella lista pronta ([ADR 0033](docs/decisions/0033-piano-letto-da-scontrino.md)).
 6. **Ripeti il piano** (in "Nuova preparazione" o dal piano): ogni 1–8
    settimane, qualche giorno prima, te ne preparo uno nuovo con le stesse
    scelte, che diventa quello in uso quando comincia
@@ -223,6 +225,7 @@ docs/decisions/          ADR (modello in 0000-modello.md)
 | `GET/POST /api/plans` · `GET /api/plans/current` · `GET/DELETE /api/plans/{id}` | preparazione ([ADR 0007](docs/decisions/0007-piano-alimentare.md), [0023](docs/decisions/0023-piano-e-preparazione-per-ingredienti.md)): si genera una settimana alla volta; `nutritionist_plan` obbligatorio |
 | `POST /api/plans/{id}/activate` · `regenerate` · `retry` · `PATCH …/meals/{meal_id}` | attiva, rifai, riprendi, cambia un pasto. Ogni pasto ha `components` (alimenti a persona), `suggestions` (ricette suggerite o idee), `portion`; `recipe_id` approva una ricetta per tutto il piatto; `components` cambia gli alimenti di tutto il piatto (toglie suggerimenti e ricetta se cambia un nome, rifiuta allergie e alimenti da evitare) |
 | `POST /api/plans/{id}/scontrino` `{new_list?}` | manda il cibo del piano alla lista di Scontrino con un token d'app di cornhub; 409 `not_linked` se l'utente non ha mai aperto Scontrino ([ADR 0026](docs/decisions/0026-cibo-del-piano-a-scontrino.md)) |
+| `GET /api/suite/plans?from=&days=` · `POST /api/suite/plans/{id}/send` | per Scontrino, con un token d'app di cornhub (`plans:read`, `plans:send`): piani, pasti e cibo dei prossimi giorni per prevedere la spesa · manda il piano nella lista ([ADR 0033](docs/decisions/0033-piano-letto-da-scontrino.md)) |
 | `GET /api/plans/{id}/meals/{meal_id}/swaps` | per ogni alimento del pasto gli equivalenti delle sostituzioni del piano, con la grammatura in proporzione |
 | `POST /api/plans/{id}/meals/{meal_id}/suggestions/{index}/write` | scrive per intero un'idea suggerita (job `meal_recipe`), che prende il posto dell'idea |
 | `POST /api/plans/{id}/meals/{meal_id}/ideas` `{hint}` | due ricette nuove per quel pasto, scritte dall'AI in un job, da scegliere con il PATCH |

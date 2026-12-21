@@ -168,6 +168,8 @@ REST_FRAMEWORK = {
         "refresh": env("THROTTLE_REFRESH", "60/min"),
         # Ogni chiamata all'AI passa da cornhub e costa a qualcuno.
         "ai": env("THROTTLE_AI", "60/hour"),
+        # Le altre app della suite (ADR 0033): da server a server.
+        "suite": env("THROTTLE_SUITE", "120/min"),
         # Pagina pubblica delle ricette condivise (senza login) e copia.
         "public": env("THROTTLE_PUBLIC", "60/min"),
         # Commenti alle ricette (con foto): contro lo spam, non contro chi scrive.
@@ -348,6 +350,9 @@ CORNHUB_APP_TOKEN = env("CORNHUB_APP_TOKEN", "")
 SCONTRINO_INTERNAL_URL = env("SCONTRINO_INTERNAL_URL", "http://scontrino-backend:8000")
 # Dove il browser apre Scontrino (per chi non ci e' mai entrato).
 SCONTRINO_URL = env("SCONTRINO_URL", "https://scontr.inoo.it")
+# Le app della suite che possono leggere il piano con un token d'app di
+# cornhub (ADR 0033): il loro slug, che arriva come ``azp`` nel token.
+SUITE_APPS_ALLOWED = env_list("SUITE_APPS_ALLOWED", "scontrino")
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:5177")

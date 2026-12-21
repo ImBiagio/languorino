@@ -75,6 +75,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Sulla rete "cornhub" col nome fisso languorino-backend: Scontrino legge
+    # il piano da /api/suite/ (ADR 0033).
+    networks:
+      default:
+      cornhub:
+        aliases: [languorino-backend]
     # Risponde solo dopo migrate: worker e beat aspettano questo.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/health"]
